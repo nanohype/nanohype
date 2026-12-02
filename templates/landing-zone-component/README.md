@@ -11,7 +11,7 @@ Components target AWS, the org's cloud substrate.
 - `components/aws/__COMPONENT_NAME__/outputs.tf` — outputs with descriptions
 - `components/aws/__COMPONENT_NAME__/versions.tf` — provider + tofu version constraints (matches landing-zone's `>= 1.11.0` floor)
 - `live/_envcommon/aws/__COMPONENT_NAME__.hcl` — env-shared inputs and `dependency` blocks
-- `modules/tenant/main.tf` + `variables.tf` (only when `Multitenant=true`) — per-tenant submodule with `var.tenants = map(object({...}))` shape consistent with druid / pipeline / gateway / llm / mlops / rag / governance
+- `modules/tenant/main.tf` + `variables.tf` (only when `Multitenant=true`) — per-tenant submodule with `var.tenants = map(object({...}))` shape consistent with druid / pipeline / governance / tenant-substrate
 
 ## Variables
 
