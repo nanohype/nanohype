@@ -3,8 +3,8 @@
  *
  * __DESCRIPTION__
  *
- * Default tags (Environment, ManagedBy, Project) are injected by root
- * terragrunt.hcl — do not duplicate here.
+ * Default tags (Environment, ManagedBy, Project) are injected by the
+ * root config (live/root.hcl) — do not duplicate here.
  */
 
 locals {
