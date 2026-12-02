@@ -185,6 +185,11 @@ Or validate a single template:
 ./scripts/validate.sh templates/go-cli
 ```
 
+## Author
+
+Built by Brandon Stokes ([@stxkxs](https://github.com/stxkxs)) in 2026 as part of the nanohype
+platform, which began as an AWS infrastructure startup and is released under Apache-2.0. Contact: [stxkxs.dev](https://stxkxs.dev).
+
 ## License
 
 [Apache 2.0](LICENSE)
