@@ -60,7 +60,7 @@ Validated against [`schemas/catalog.schema.json`](../schemas/catalog.schema.json
 
 **Templates** (`templates/<name>/`) scaffold files directly. The full contract is in [`docs/spec/template-contract.md`](spec/template-contract.md); the rendering algorithm is in [`docs/spec/consumer-guide.md`](spec/consumer-guide.md). Categories: `ai-systems`, `applications`, `infrastructure`, `composable-modules`, plus non-engineering personas (`design`, `qa`, `product`, `marketing`, `sales`, `operations`, `customer-success`).
 
-**Composites** (`composites/*.yaml`) are pre-baked multi-template stacks for common engagement shapes (`agent-team`, `ai-chatbot`, `enterprise-ai`, etc.). The composite contract is in [`docs/spec/composite-contract.md`](spec/composite-contract.md).
+**Composites** (`composites/*.yaml`) are pre-baked multi-template stacks for common project architectures (`agent-team`, `ai-chatbot`, `enterprise-ai`, etc.). The composite contract is in [`docs/spec/composite-contract.md`](spec/composite-contract.md).
 
 ## Standards
 
