@@ -24,9 +24,9 @@ module "tenant" {
 
   source = "./modules/tenant"
 
-  tenant_id       = each.key
-  tenant_config   = each.value
-  name_prefix     = local.name_prefix
-  environment     = var.environment
-  common_tags     = local.common_tags
+  tenant_id     = each.key
+  tenant_config = each.value
+  name_prefix   = local.name_prefix
+  environment   = var.environment
+  common_tags   = local.common_tags
 }
