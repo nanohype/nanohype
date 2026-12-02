@@ -3,8 +3,8 @@
  *
  * __DESCRIPTION__
  *
- * Default tags (Environment, ManagedBy, Project) are injected by root
- * terragrunt.hcl — do not duplicate here.
+ * Default tags (Environment, ManagedBy, Project) are injected by the
+ * root config (live/root.hcl) — do not duplicate here.
  */
 
 locals {
@@ -24,9 +24,9 @@ module "tenant" {
 
   source = "./modules/tenant"
 
-  tenant_id       = each.key
-  tenant_config   = each.value
-  name_prefix     = local.name_prefix
-  environment     = var.environment
-  common_tags     = local.common_tags
+  tenant_id     = each.key
+  tenant_config = each.value
+  name_prefix   = local.name_prefix
+  environment   = var.environment
+  common_tags   = local.common_tags
 }

@@ -37,7 +37,7 @@ Each one ships an `AGENTS.md` at its root. The machine-readable list is the SDK'
 The boundary between layers:
 
 - **Slow-moving cloud infra** (VPC, base IAM, KMS keys, cost pipeline, EventBridge, WAF) → `landing-zone`
-- **Per-tenant identity + access** (the tenant IAM role, its scoped datastore-access policy generated from `spec.datastores`, its capability-access policy generated from `spec.identity.capabilities`, KMS grants, Bedrock model-access) → `eks-agent-platform` operator reconciles via AWS SDK
+- **Per-tenant identity + access** (the tenant IAM role, its scoped datastore-access policy generated from `spec.datastores`, its capability-access policy generated from `spec.identity.capabilities`, its policy for the tenant's own KMS key (one key ARN, read from SSM), Bedrock model-access) → `eks-agent-platform` operator reconciles via AWS SDK
 - **Model path** — inference is Bedrock in the tenant's own account, including open-weight models via Bedrock Custom Model Import (routed by a `ModelGateway` `modelSource: imported` route referencing the imported-model ARN). Embeddings stay on Bedrock foundation embedding models — Custom Model Import does not support embedding models. In-cluster model serving is not a supported shape, and GPU nodes are not part of the model story: open-weight flexibility comes through the ordinary Bedrock runtime with no accelerators
 - **Per-tenant stateful substrate** (databases, buckets, queues, caches, streams) → declared in `Platform.spec.datastores`, provisioned by the generic `tenant-substrate` landing-zone module — no per-app component
 - **Per-tenant managed capabilities** (SES send, EventBridge Scheduler) → declared in `Platform.spec.identity.capabilities`, the operator generates the scoped grants (and mints the scheduler-invoke role) — no per-app policy
@@ -60,7 +60,7 @@ Validated against [`schemas/catalog.schema.json`](../schemas/catalog.schema.json
 
 **Templates** (`templates/<name>/`) scaffold files directly. The full contract is in [`docs/spec/template-contract.md`](spec/template-contract.md); the rendering algorithm is in [`docs/spec/consumer-guide.md`](spec/consumer-guide.md). Categories: `ai-systems`, `applications`, `infrastructure`, `composable-modules`, plus non-engineering personas (`design`, `qa`, `product`, `marketing`, `sales`, `operations`, `customer-success`).
 
-**Composites** (`composites/*.yaml`) are pre-baked multi-template stacks for common engagement shapes (`agent-team`, `ai-chatbot`, `enterprise-ai`, etc.). The composite contract is in [`docs/spec/composite-contract.md`](spec/composite-contract.md).
+**Composites** (`composites/*.yaml`) are pre-baked multi-template stacks for common project architectures (`agent-team`, `ai-chatbot`, `enterprise-ai`, etc.). The composite contract is in [`docs/spec/composite-contract.md`](spec/composite-contract.md).
 
 ## Standards
 

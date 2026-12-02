@@ -2,7 +2,7 @@
   "$schema": "./schemas/catalog.schema.json",
   "kind": "nanohype/catalog",
   "version": "1",
-  "generated_at": "2026-10-29T17:51:19.000Z",
+  "generated_at": "2026-12-02T02:22:24.000Z",
   "templates": [
     {
       "name": "a2a-agent",
@@ -759,7 +759,7 @@
     {
       "name": "landing-zone-component",
       "displayName": "Landing-zone Component (OpenTofu/Terragrunt)",
-      "description": "Scaffolds a new component into nanohype/landing-zone. Produces the components/<cloud>/<name>/ Tofu root module (main.tf, variables.tf, outputs.tf, versions.tf) plus the live/_envcommon/<cloud>/<name>.hcl dependency-wiring file. Optionally adds a modules/tenant/ submodule for multi-tenant components (used by druid, pipeline, gateway, llm, mlops, rag, governance). Components target AWS, the org's cloud substrate.",
+      "description": "Scaffolds a new component into nanohype/landing-zone. Produces the components/<cloud>/<name>/ Tofu root module (main.tf, variables.tf, outputs.tf, versions.tf) plus the live/_envcommon/<cloud>/<name>.hcl dependency-wiring file. Optionally adds a modules/tenant/ submodule for multi-tenant components (used by druid, pipeline, governance, tenant-substrate). Components target AWS, the org's cloud substrate.",
       "version": "0.1.0",
       "category": "infrastructure",
       "persona": [

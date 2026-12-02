@@ -26,7 +26,7 @@ A template catalog for AI-focused projects. Each template produces a production-
 
 ### Not sure?
 
-Browse the [full catalog](catalog.md) for decision matrices by client problem, engagement type, and technical requirement. See the [composites section](#scaffold-a-composite) below for pre-configured multi-template stacks.
+Browse the [full catalog](catalog.md) for decision matrices by project need, project type, and technical requirement. See the [composites section](#scaffold-a-composite) below for pre-configured multi-template stacks.
 
 ---
 

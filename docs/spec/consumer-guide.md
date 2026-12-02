@@ -150,9 +150,9 @@ The consumer does not need a package registry, artifact store, or API server. Gi
 
 ## Template Selection
 
-For programmatic template selection (e.g., an AI agent choosing templates for a client), read `docs/catalog.md` for the decision matrix. It maps client problems to template combinations.
+For programmatic template selection (e.g., an AI agent choosing templates for a project), read `docs/catalog.md` for the decision matrix. It maps project needs to template combinations.
 
-For pre-configured stacks, read `composites/*.yaml` directly — each composite declares the exact templates, nesting structure, and variable wiring for a common engagement pattern.
+For pre-configured stacks, read `composites/*.yaml` directly — each composite declares the exact templates, nesting structure, and variable wiring for a common project architecture.
 
 ---
 

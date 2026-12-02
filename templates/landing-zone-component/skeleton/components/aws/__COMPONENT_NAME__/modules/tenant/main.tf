@@ -2,10 +2,11 @@
  * Per-tenant submodule for __COMPONENT_NAME__.
  *
  * Provisions isolated resources per tenant via for_each in the root
- * module. Common patterns: per-tenant S3 bucket, per-tenant IAM role,
- * per-tenant KMS grant, per-tenant SQS queue. See landing-zone's druid,
- * pipeline, gateway, llm, mlops, rag, and governance components for
- * working examples.
+ * module. Common patterns: per-tenant S3 bucket, per-tenant SQS queue,
+ * per-tenant KMS key (aws_kms_key), and a per-tenant workload IAM role
+ * (landing-zone's modules/aws/workload-identity) whose KMS statement
+ * names only that tenant's key ARN. See landing-zone's druid, pipeline,
+ * governance, and tenant-substrate components for working examples.
  */
 
 # Add tenant-isolated resources here. Reference inputs as:

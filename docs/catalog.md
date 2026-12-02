@@ -1,45 +1,45 @@
 # Template Catalog Reference
 
-A decision guide for selecting and composing templates. Read this to understand which templates to reach for given a client problem, how they compose, and when to layer in modules.
+A decision guide for selecting and composing templates. Read this to understand which templates to reach for given what a project needs, how they compose, and when to layer in modules.
 
 ---
 
 ## Decision Matrix
 
-### By client problem
+### By project need
 
-| Client says...                  | Start with          | Layer in                                                    | Deploy with            |
-| ------------------------------- | ------------------- | ----------------------------------------------------------- | ---------------------- |
-| "We need an AI chatbot"         | agentic-loop        | module-auth-ts, module-database-ts                          | ts-service + k8s-deploy |
-| "Search our internal docs"      | rag-pipeline        | module-storage-ts, module-database-ts                       | ts-service + k8s-deploy |
-| "Build us an MCP server"        | mcp-server-ts       | eval-harness                                                | k8s-deploy             |
-| "CLI tool for our platform"     | go-cli              | eval-harness                                                | — (ships as a binary)  |
-| "Chrome extension with AI"      | chrome-ext          | mcp-server-ts                                               | —                      |
-| "VS Code extension"             | vscode-ext          | mcp-server-ts, prompt-library                               | —                      |
-| "Full-stack AI web app"         | next-app            | module-auth-ts, module-database-ts, rag-pipeline            | k8s-deploy             |
-| "API service (TypeScript)"      | ts-service          | module-auth-ts, module-database-ts, module-observability-ts | k8s-deploy             |
-| "API service (Go)"              | go-service          | — (auth + db built in)                                      | k8s-deploy             |
-| "We need background processing" | ts-service          | module-queue-ts, module-database-ts                         | k8s-deploy             |
-| "Evaluate our LLM outputs"      | eval-harness        | prompt-library                                              | —                      |
-| "Manage our prompts"            | prompt-library      | eval-harness                                                | —                      |
-| "Multi-agent system"            | a2a-agent           | agentic-loop, mcp-server-ts                                 | ts-service + k8s-deploy |
-| "AI safety / content filtering" | guardrails          | agentic-loop or ts-service                                  | —                      |
-| "Process images/audio/video"    | multimodal-pipeline | module-storage-ts, rag-pipeline                             | ts-service + k8s-deploy |
-| "Deploy it somewhere"           | k8s-deploy          | —                                                           | —                      |
-| "Kubernetes deployment"         | k8s-deploy          | —                                                           | —                      |
-| "Monorepo for everything"       | monorepo            | (all others nest inside)                                    | —                      |
+| The project needs...           | Start with          | Layer in                                                    | Deploy with             |
+| ------------------------------ | ------------------- | ----------------------------------------------------------- | ----------------------- |
+| An AI chatbot                  | agentic-loop        | module-auth-ts, module-database-ts                          | ts-service + k8s-deploy |
+| Search over internal docs      | rag-pipeline        | module-storage-ts, module-database-ts                       | ts-service + k8s-deploy |
+| An MCP server                  | mcp-server-ts       | eval-harness                                                | k8s-deploy              |
+| A CLI tool for a platform      | go-cli              | eval-harness                                                | — (ships as a binary)   |
+| A Chrome extension with AI     | chrome-ext          | mcp-server-ts                                               | —                       |
+| A VS Code extension            | vscode-ext          | mcp-server-ts, prompt-library                               | —                       |
+| A full-stack AI web app        | next-app            | module-auth-ts, module-database-ts, rag-pipeline            | k8s-deploy              |
+| An API service (TypeScript)    | ts-service          | module-auth-ts, module-database-ts, module-observability-ts | k8s-deploy              |
+| An API service (Go)            | go-service          | — (auth + db built in)                                      | k8s-deploy              |
+| Background processing          | ts-service          | module-queue-ts, module-database-ts                         | k8s-deploy              |
+| Evaluation of LLM outputs      | eval-harness        | prompt-library                                              | —                       |
+| Prompt management              | prompt-library      | eval-harness                                                | —                       |
+| A multi-agent system           | a2a-agent           | agentic-loop, mcp-server-ts                                 | ts-service + k8s-deploy |
+| AI safety / content filtering  | guardrails          | agentic-loop or ts-service                                  | —                       |
+| Image, audio or video handling | multimodal-pipeline | module-storage-ts, rag-pipeline                             | ts-service + k8s-deploy |
+| A place to deploy it           | k8s-deploy          | —                                                           | —                       |
+| A Kubernetes deployment        | k8s-deploy          | —                                                           | —                       |
+| A monorepo for everything      | monorepo            | (all others nest inside)                                    | —                       |
 
-### By engagement type
+### By project type
 
-| Engagement                       | Typical stack                                                                               | Timeline signal |
-| -------------------------------- | ------------------------------------------------------------------------------------------- | --------------- |
-| **Proof of concept**             | agentic-loop + eval-harness                                                                 | Days            |
-| **Internal tool**                | go-cli or chrome-ext + mcp-server-ts                                                        | 1-2 weeks       |
-| **Customer-facing chatbot**      | agentic-loop + ts-service + module-auth-ts + module-database-ts + k8s-deploy                | 2-4 weeks       |
-| **Document intelligence**        | rag-pipeline + ts-service + module-storage-ts + k8s-deploy                                  | 2-4 weeks       |
-| **Platform with AI features**    | next-app + rag-pipeline + module-auth-ts + module-database-ts + module-queue-ts + k8s-deploy | 4-8 weeks       |
-| **Enterprise AI infrastructure** | monorepo + agentic-loop + mcp-server-ts + guardrails + eval-harness + k8s-deploy            | 8+ weeks        |
-| **Developer tooling**            | vscode-ext or chrome-ext + mcp-server-ts + prompt-library                                   | 2-4 weeks       |
+| Project type                     | Typical stack                                                                                |
+| -------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Proof of concept**             | agentic-loop + eval-harness                                                                  |
+| **Internal tool**                | go-cli or chrome-ext + mcp-server-ts                                                         |
+| **Customer-facing chatbot**      | agentic-loop + ts-service + module-auth-ts + module-database-ts + k8s-deploy                 |
+| **Document intelligence**        | rag-pipeline + ts-service + module-storage-ts + k8s-deploy                                   |
+| **Platform with AI features**    | next-app + rag-pipeline + module-auth-ts + module-database-ts + module-queue-ts + k8s-deploy |
+| **Enterprise AI infrastructure** | monorepo + agentic-loop + mcp-server-ts + guardrails + eval-harness + k8s-deploy             |
+| **Developer tooling**            | vscode-ext or chrome-ext + mcp-server-ts + prompt-library                                    |
 
 ### By technical requirement
 
@@ -110,7 +110,7 @@ A decision guide for selecting and composing templates. Read this to understand 
 1. **AI systems + applications** — AI systems provide the intelligence, applications provide the interface. An agentic-loop needs a ts-service or next-app to expose it to users.
 2. **Modules plug into applications** — Modules are never standalone. They add capabilities (auth, database, caching) to a service or AI system.
 3. **Infrastructure deploys everything** — Pick one deploy target per project. k8s-app-tenant when the app is a Platform tenant, k8s-deploy for a generic cluster. Cloud substrate is declared, not scaffolded: databases, buckets and queues belong in the tenant's Platform, not in the app.
-4. **monorepo wraps multi-template projects** — When scaffolding 3+ templates for one client, start with monorepo and nest the others inside.
+4. **monorepo wraps multi-template projects** — When scaffolding 3+ templates for one project, start with monorepo and nest the others inside.
 5. **eval-harness pairs with everything** — Every AI system should have evals. Scaffold eval-harness alongside any AI template.
 
 ---
@@ -119,19 +119,19 @@ A decision guide for selecting and composing templates. Read this to understand 
 
 ### AI Systems
 
-**agentic-loop** — Reach for this when the client needs autonomous AI behavior: an agent that reasons, calls tools, and iterates until it solves the problem. The core pattern for chatbots, copilots, and automated workflows. Pairs with mcp-server-ts for tools and eval-harness for testing.
+**agentic-loop** — Reach for this when the project needs autonomous AI behavior: an agent that reasons, calls tools, and iterates until it solves the problem. The core pattern for chatbots, copilots, and automated workflows. Pairs with mcp-server-ts for tools and eval-harness for testing.
 
-**rag-pipeline** — Reach for this when the client has documents, data, or knowledge they want to query with natural language. Ingestion, chunking, embedding, vector search, and generation with citations. The go-to for "search our docs" and "answer questions from our data."
+**rag-pipeline** — Reach for this when the project has documents, data, or knowledge to query with natural language. Ingestion, chunking, embedding, vector search, and generation with citations. The go-to for searching your own docs and answering questions from your own data.
 
-**mcp-server-ts** — Reach for this when the client needs to expose tools, data, or capabilities to AI systems via the Model Context Protocol. MCP servers are the standard integration point between LLMs and external systems.
+**mcp-server-ts** — Reach for this when the project needs to expose tools, data, or capabilities to AI systems via the Model Context Protocol. MCP servers are the standard integration point between LLMs and external systems.
 
 **eval-harness** — Reach for this alongside any AI system. Defines test suites in YAML, runs them against the LLM, and reports pass/fail with scores. Non-negotiable for production AI — catch regressions before they reach users.
 
 **prompt-library** — Reach for this when prompts are a first-class asset: versioned, validated, and managed separately from code. The SDK loads and renders prompts at runtime. Useful when multiple systems share prompts or when prompt engineering is a distinct workflow.
 
-**mcp-server-python** — Reach for this when the client's team is Python-native and needs an MCP server. Same architecture as mcp-server-ts but idiomatic Python with Pydantic validation, structlog logging, and FastAPI for the HTTP transport. Decorator-based tool registration.
+**mcp-server-python** — Reach for this when the project needs an MCP server and the team is Python-native. Same architecture as mcp-server-ts but idiomatic Python with Pydantic validation, structlog logging, and FastAPI for the HTTP transport. Decorator-based tool registration.
 
-**multimodal-pipeline** — Reach for this when the client needs to process images, audio, or video with AI. Detects modality, preprocesses (resize, frame extract, Amazon Transcribe for audio), sends to a vision-capable LLM, returns structured output. Processor registry pattern — add custom modality handlers.
+**multimodal-pipeline** — Reach for this when the project needs to process images, audio, or video with AI. Detects modality, preprocesses (resize, frame extract, Amazon Transcribe for audio), sends to a vision-capable LLM, returns structured output. Processor registry pattern — add custom modality handlers.
 
 **data-pipeline** — Reach for this when you need ETL for AI workloads. Ingests documents from files or web pages, chunks with pluggable strategies (recursive, fixed-size, semantic), embeds via provider registry, and indexes to pluggable output adapters. Separates ingestion from query in RAG architectures. Output is compatible with module-vector-store.
 
@@ -145,19 +145,19 @@ A decision guide for selecting and composing templates. Read this to understand 
 
 **go-cli** — Reach for this when the deliverable is a command-line tool. Developer utilities, platform CLIs, automation scripts. Go compiles to a single binary — no runtime dependencies for the end user.
 
-**ts-service** — Reach for this when the client needs an HTTP API. The general-purpose backend: routes, middleware, database, auth, observability. Hono framework, Drizzle ORM, OpenTelemetry. The most commonly scaffolded application template.
+**ts-service** — Reach for this when the project needs an HTTP API. The general-purpose backend: routes, middleware, database, auth, observability. Hono framework, Drizzle ORM, OpenTelemetry. The most commonly scaffolded application template.
 
-**go-service** — Reach for this when the client's team is Go-native or performance requirements demand it. Same architecture as ts-service (routes, middleware, repository pattern) but in Go with chi router and pgx.
+**go-service** — Reach for this when the team is Go-native or the project's performance requirements demand it. Same architecture as ts-service (routes, middleware, repository pattern) but in Go with chi router and pgx.
 
-**chrome-ext** — Reach for this when the client wants AI in the browser: page analysis, text selection, sidepanel chat. Manifest V3, React, Vite build, AI provider registry.
+**chrome-ext** — Reach for this when the project needs AI in the browser: page analysis, text selection, sidepanel chat. Manifest V3, React, Vite build, AI provider registry.
 
-**vscode-ext** — Reach for this when the client wants AI in the editor: code analysis, inline suggestions, webview panels. esbuild for fast bundling, optional React webview, AI provider registry.
+**vscode-ext** — Reach for this when the project needs AI in the editor: code analysis, inline suggestions, webview panels. esbuild for fast bundling, optional React webview, AI provider registry.
 
-**slack-bot** — Reach for this when the client wants AI in Slack. @slack/bolt with Socket Mode (dev) and HTTP (prod). Message and @mention handlers with thread-aware conversation context. Slash commands for direct AI queries.
+**slack-bot** — Reach for this when the project needs AI in Slack. @slack/bolt with Socket Mode (dev) and HTTP (prod). Message and @mention handlers with thread-aware conversation context. Slash commands for direct AI queries.
 
-**discord-bot** — Reach for this when the client wants AI in Discord. discord.js v14 with slash commands, message handlers, and embed-formatted responses. Per-channel conversation context with typing indicators.
+**discord-bot** — Reach for this when the project needs AI in Discord. discord.js v14 with slash commands, message handlers, and embed-formatted responses. Per-channel conversation context with typing indicators.
 
-**electron-app** — Reach for this when the client needs a desktop app with AI. Electron main/renderer architecture with IPC bridge — the main process calls Bedrock under the AWS credential chain, so no model credential reaches the renderer. React UI with CSS-variable design tokens. esbuild for main, Vite for renderer.
+**electron-app** — Reach for this when the project needs a desktop app with AI. Electron main/renderer architecture with IPC bridge — the main process calls Bedrock under the AWS credential chain, so no model credential reaches the renderer. React UI with CSS-variable design tokens. esbuild for main, Vite for renderer.
 
 **api-gateway** — Reach for this when you need an edge layer in front of multiple backend services. Reverse proxy with per-route rate limiting, JWT/API key auth, request/response transformation, canary traffic splitting, and upstream health checking. Per-upstream circuit breakers.
 
@@ -167,9 +167,9 @@ A decision guide for selecting and composing templates. Read this to understand 
 
 **k8s-deploy** — Reach for this when deploying to Kubernetes. Helm chart with proper security hardening (non-root, read-only FS, resource limits), HPA, rolling updates, ingress with TLS. Raw manifests as alternative.
 
-**monorepo** — Reach for this when a client engagement involves 3+ templates. Turborepo workspace with shared TypeScript config and Biome for lint + format. Everything else nests inside.
+**monorepo** — Reach for this when the project involves 3+ templates. Turborepo workspace with shared TypeScript config and Biome for lint + format. Everything else nests inside.
 
-**infra-druid** — Reach for this when the client needs real-time analytics. Apache Druid OLAP cluster on Kubernetes with all six services (router, broker, coordinator, overlord, historical, task). Kubernetes-native discovery (no ZooKeeper), S3 deep storage, PostgreSQL metadata, optional mTLS and Prometheus monitoring.
+**infra-druid** — Reach for this when the project needs real-time analytics. Apache Druid OLAP cluster on Kubernetes with all six services (router, broker, coordinator, overlord, historical, task). Kubernetes-native discovery (no ZooKeeper), S3 deep storage, PostgreSQL metadata, optional mTLS and Prometheus monitoring.
 
 ### Composable Modules
 
@@ -217,7 +217,7 @@ A decision guide for selecting and composing templates. Read this to understand 
 
 ### Infrastructure & Observability
 
-**monitoring-stack** — Reach for this when a client needs observability but doesn't have an existing platform. Grafana for dashboards, Prometheus for metrics, Loki for logs. Docker Compose for local dev, Helm chart for Kubernetes. Pre-configured datasources, default service and system dashboards, and alert rules for error rate, latency, CPU, memory, and disk.
+**monitoring-stack** — Reach for this when the project needs observability and has no existing monitoring platform. Grafana for dashboards, Prometheus for metrics, Loki for logs. Docker Compose for local dev, Helm chart for Kubernetes. Pre-configured datasources, default service and system dashboards, and alert rules for error rate, latency, CPU, memory, and disk.
 
 ---
 
@@ -286,7 +286,7 @@ monorepo
 
 When selecting templates programmatically:
 
-1. Start with the **primary template** based on the client's core need (decision matrix, column 2)
+1. Start with the **primary template** based on the project's core need (decision matrix, column 2)
 2. Add **modules** based on technical requirements (decision matrix, "Layer in" column)
 3. Add **infrastructure** based on deploy target (decision matrix, "Deploy with" column)
 4. If 3+ templates are selected, wrap in **monorepo**
