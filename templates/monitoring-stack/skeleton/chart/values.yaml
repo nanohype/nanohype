@@ -3,7 +3,7 @@ namespace: monitoring
 grafana:
   image:
     repository: grafana/grafana
-    tag: "13.3.1"
+    tag: "13.4.0"
     pullPolicy: IfNotPresent
   service:
     type: ClusterIP
@@ -45,7 +45,7 @@ prometheus:
 loki:
   image:
     repository: grafana/loki
-    tag: "3.7.10"
+    tag: "3.7.11"
     pullPolicy: IfNotPresent
   service:
     type: ClusterIP
