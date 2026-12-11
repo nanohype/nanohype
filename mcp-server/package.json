@@ -37,7 +37,7 @@
     "@nanohype/sdk": "^0.3.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^4.1.9",
     "typescript": "^7.0.0",
@@ -46,7 +46,7 @@
   "overrides": {
     "@hono/node-server": "^2.1.11",
     "body-parser": "^2.4.0",
-    "hono": "^4.13.23"
+    "hono": "^4.13.24"
   },
   "publishConfig": {
     "access": "public"
