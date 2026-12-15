@@ -16,9 +16,15 @@
 // CI sparse-checks-out both and runs this against them, so a change here is
 // caught against every live consumer rather than discovered in production.
 //
-// Usage: node scripts/check-slo-constants.mjs <eks-gitops-alerting-dir> [operator-controller-dir]
+// Usage: node scripts/check-slo-constants.mjs <eks-gitops-dashboards-dir> [operator-controller-dir]
+//
+// eks-gitops delivers each system's alert rule groups only where that system
+// runs (eks-gitops #365), so they sit in one alerting/ directory per system
+// (dashboards/<system>/alerting) rather than in one shared directory. The first
+// argument is the dashboards root; every <root>/<system>/alerting directory
+// under it is read, so a system added there is checked without editing CI.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const STANDARD = "standards/observability-slo.json";
@@ -26,7 +32,7 @@ const alertDir = process.argv[2];
 const operatorDir = process.argv[3];
 if (!alertDir) {
   console.error(
-    "usage: check-slo-constants.mjs <eks-gitops-alerting-dir> [operator-controller-dir]",
+    "usage: check-slo-constants.mjs <eks-gitops-dashboards-dir> [operator-controller-dir]",
   );
   process.exit(2);
 }
@@ -48,17 +54,46 @@ const standardPairs = new Set(windows.map(windowKey));
 const round = (n) => Math.round(n * 1e6) / 1e6;
 const denominators = new Set(c.slo.sli_types.map((t) => round(1 - t.default_objective)));
 
-const files = readdirSync(alertDir).filter((f) => f.endsWith(".yaml") || f.endsWith(".yml"));
+// A system the standard names in slo.system_objectives is held to its own
+// objectives instead of the defaults. Each declaration is scoped to one alert
+// file, so its denominators are accepted there and nowhere else: a looser
+// objective named for the model gateway cannot leak into every other alert.
+const fileDenominators = new Map();
+for (const s of c.slo.system_objectives ?? []) {
+  const declared = s.objectives.map((o) => round(1 - o.objective));
+  fileDenominators.set(join(alertDir, s.alert_file), {
+    system: s.system,
+    denominators: new Set([...denominators, ...declared]),
+  });
+}
+
+const alertDirs = readdirSync(alertDir)
+  .map((d) => join(alertDir, d, "alerting"))
+  .filter((d) => existsSync(d) && statSync(d).isDirectory());
+const files = alertDirs.flatMap((d) =>
+  readdirSync(d)
+    .filter((f) => f.endsWith(".yaml") || f.endsWith(".yml"))
+    .map((f) => join(d, f)),
+);
 if (files.length === 0) {
-  console.error(`no alert files under ${alertDir}`);
+  console.error(`no alert files under ${alertDir}/*/alerting`);
   process.exit(2);
 }
 
 const errors = [];
 const usedFactors = new Set();
 
+// A declaration whose file is gone is a stale exemption, not a harmless one.
+for (const [f, { system }] of fileDenominators) {
+  if (!files.includes(f)) {
+    errors.push(
+      `${STANDARD} declares objectives for ${system} in ${f}, which is not an alert file; remove or re-point the declaration`,
+    );
+  }
+}
+
 for (const f of files) {
-  const text = readFileSync(join(alertDir, f), "utf-8");
+  const text = readFileSync(f, "utf-8");
   // A burn-rate comparison is the error ratio divided by (1 - objective), then
   // compared against the factor: "… / 0.001 > bool 14.4". The division is what
   // makes the number on the right a burn rate, so it is part of the pattern.
@@ -78,11 +113,12 @@ for (const f of files) {
     }
   }
   // "/ 0.0xx" is the error ratio divided by (1 - objective) to get the burn rate.
+  const allowed = fileDenominators.get(f)?.denominators ?? denominators;
   for (const m of text.matchAll(/\/ (0\.0[0-9]+)/g)) {
     const denom = round(Number(m[1]));
-    if (!denominators.has(denom)) {
+    if (!allowed.has(denom)) {
       errors.push(
-        `${f}: objective denominator ${m[1]} is not (1 - objective) for any SLI in ${STANDARD} (defined: ${[...denominators].sort((a, b) => a - b).join(", ")})`,
+        `${f}: objective denominator ${m[1]} is not (1 - objective) for any SLI in ${STANDARD}, nor for an objective it declares for this file under slo.system_objectives (allowed here: ${[...allowed].sort((a, b) => a - b).join(", ")})`,
       );
     }
   }
