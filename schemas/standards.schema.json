@@ -806,6 +806,56 @@
                       }
                     }
                   },
+                  "system_objectives": {
+                    "type": "array",
+                    "description": "Objectives a named system is held to in place of the sli_types defaults, each with its reason. Each entry is scoped to one eks-gitops alert file, relative to the dashboards root: scripts/check-slo-constants.mjs accepts the declared denominators in that file only, and fails if the file no longer exists.",
+                    "items": {
+                      "type": "object",
+                      "required": ["system", "alert_file", "objectives", "rationale"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "system": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]*$"
+                        },
+                        "alert_file": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9-]+/alerting/[a-z0-9-]+\\.ya?ml$"
+                        },
+                        "objectives": {
+                          "type": "array",
+                          "minItems": 1,
+                          "items": {
+                            "type": "object",
+                            "required": ["sli", "objective"],
+                            "additionalProperties": false,
+                            "properties": {
+                              "sli": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_]*$"
+                              },
+                              "objective": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "exclusiveMaximum": 1
+                              },
+                              "threshold_seconds": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "signal": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "rationale": {
+                          "type": "string",
+                          "minLength": 20
+                        }
+                      }
+                    }
+                  },
                   "error_budget": {
                     "type": "string"
                   }

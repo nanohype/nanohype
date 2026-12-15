@@ -30,6 +30,22 @@
           "default_threshold_seconds": 0.5
         }
       ],
+      "system_objectives": [
+        {
+          "system": "model-gateway",
+          "alert_file": "agent-platform/alerting/model-gateway-slo.yaml",
+          "objectives": [
+            { "sli": "availability", "objective": 0.995 },
+            {
+              "sli": "latency",
+              "objective": 0.95,
+              "threshold_seconds": 2.5,
+              "signal": "time to first token"
+            }
+          ],
+          "rationale": "The model gateway fronts third-party model providers, so its error ratio and its first-token latency are bounded by upstream behaviour it cannot fix. Held to the 0.999 / 0.99 defaults it would page on provider incidents rather than on the gateway. 0.995 availability, and 0.95 of first tokens within 2.5s, are the objectives it is operated to."
+        }
+      ],
       "error_budget": "budget = 1 - objective. Surface remaining-budget as a panel; alert on the rate it is being consumed (burn rate), not on instantaneous error ratio."
     },
     "burn_rate_alerts": {
