@@ -48,7 +48,7 @@ jobs:
         with:
           repository: nanohype/eks-gitops
           path: eks-gitops
-          sparse-checkout: dashboards/base/alerting
+          sparse-checkout: dashboards/*/alerting
           sparse-checkout-cone-mode: false
 
       # The eks-agent-platform operator's burnWindows table drives the SLO
@@ -66,7 +66,7 @@ jobs:
       - name: Check SLO constants
         run: |
           node scripts/check-slo-constants.mjs \
-            eks-gitops/dashboards/base/alerting \
+            eks-gitops/dashboards \
             eks-agent-platform/operators/internal/controller
 
   # The single required status check for this workflow. `always()` is

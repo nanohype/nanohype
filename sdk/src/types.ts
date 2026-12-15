@@ -358,6 +358,23 @@ export interface SliType {
   default_threshold_seconds?: number;
 }
 
+/**
+ * A named system held to its own objectives instead of the `SliType` defaults.
+ * `alert_file` is relative to the eks-gitops dashboards root; the SLO-constants
+ * check accepts the declared denominators in that file only.
+ */
+export interface SystemObjectives {
+  system: string;
+  alert_file: string;
+  objectives: {
+    sli: string;
+    objective: number;
+    threshold_seconds?: number;
+    signal?: string;
+  }[];
+  rationale: string;
+}
+
 /** One multi-window multi-burn-rate alert pair. */
 export interface BurnRateWindow {
   severity: "page" | "ticket";
@@ -382,6 +399,7 @@ export interface ObservabilitySloStandard extends StandardEnvelope {
       definition: string;
       window_days: number;
       sli_types: SliType[];
+      system_objectives?: SystemObjectives[];
       error_budget: string;
     };
     burn_rate_alerts: {
