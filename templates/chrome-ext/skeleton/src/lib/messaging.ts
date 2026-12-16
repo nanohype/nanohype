@@ -35,8 +35,7 @@ export interface SelectionPayload {
 
 /** Union type for all messages flowing through chrome.runtime */
 export type ExtensionMessage =
-  | { type: "chat"; payload: ChatRequest }
-  | { type: "selection"; payload: SelectionPayload };
+  { type: "chat"; payload: ChatRequest } | { type: "selection"; payload: SelectionPayload };
 
 /**
  * Type-safe wrapper to send a chat message from sidepanel to background.

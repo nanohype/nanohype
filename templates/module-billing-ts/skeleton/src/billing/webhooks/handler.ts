@@ -64,10 +64,7 @@ export interface WebhookHandlerFailed {
 
 /** What handling one webhook request came to. */
 export type WebhookResult =
-  | WebhookHandled
-  | WebhookUnverified
-  | WebhookMisconfigured
-  | WebhookHandlerFailed;
+  WebhookHandled | WebhookUnverified | WebhookMisconfigured | WebhookHandlerFailed;
 
 export interface BillingWebhookRouter {
   /** Register a handler for a specific event type. */

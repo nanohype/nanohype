@@ -18,8 +18,7 @@ export type InboundMessage =
 
 /** Sent by the extension host to the webview. */
 export type OutboundMessage =
-  | { type: "reply"; payload: string }
-  | { type: "chatError"; payload: string };
+  { type: "reply"; payload: string } | { type: "chatError"; payload: string };
 
 /** Answers a chat turn. Injected so the panel reads no settings and calls no provider. */
 export type ChatHandler = (text: string) => Promise<string>;
