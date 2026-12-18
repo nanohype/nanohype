@@ -471,7 +471,7 @@ export function createGatewayProvider(options: GatewayProviderOptions = {}): Llm
       let model = body.model;
       let wireUsage: WireUsage = {};
 
-      return guardStream(cb, requestTimeoutMs, {
+      return guardStream<StreamEvent>(cb, requestTimeoutMs, {
         async open(signal: AbortSignal) {
           const res = await post(body, signal);
           if (res instanceof ModelGatewayError) throw res;
