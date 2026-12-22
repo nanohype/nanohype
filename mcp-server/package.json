@@ -44,9 +44,9 @@
     "vitest": "^4.1.6"
   },
   "overrides": {
-    "@hono/node-server": "^2.1.11",
+    "@hono/node-server": "^2.1.13",
     "body-parser": "^2.4.0",
-    "hono": "^4.13.26"
+    "hono": "^4.13.27"
   },
   "publishConfig": {
     "access": "public"
