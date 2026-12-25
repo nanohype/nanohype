@@ -116,6 +116,18 @@ describe("runAgent", () => {
     expect(greeting).toContain("Hello, Alice!");
   });
 
+  it("says that an answer the token limit cut off is not finished", async () => {
+    sendMessage.mockResolvedValueOnce({
+      ...textResponse("The first half of"),
+      stopReason: "max_tokens",
+    });
+
+    const result = await run("Write something long");
+
+    expect(result.response).toBe("The first half of");
+    expect(result.finished).toBe(false);
+  });
+
   it("fences what a tool returns, so it cannot pass for an instruction", async () => {
     sendMessage.mockResolvedValueOnce(toolCallResponse("read_page", {}));
     sendMessage.mockResolvedValueOnce(textResponse("It is a nice page."));

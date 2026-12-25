@@ -25,7 +25,7 @@ try {
   console.log(`Tool calls: [${result.toolCallLog.join(", ")}]`);
   console.log(`Iterations: ${result.iterations}`);
   if (!result.finished) {
-    console.log("The iteration limit ended this run before the model gave a final answer.");
+    console.log("A limit on iterations or tokens ended this run before the model finished its answer.");
   }
 } catch (err) {
   console.error("Agent error:", err);

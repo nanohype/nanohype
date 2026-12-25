@@ -43,6 +43,12 @@ const RESERVED_TAGS = [
   "tool_result",
 ] as const;
 
+/** A reserved tag up to the end of its name, which its `>` then closes. */
+const RESERVED_TAG_START = new RegExp(
+  `<\\s*(?:/\\s*)?(${RESERVED_TAGS.join("|")})(?=[\\s/>])`,
+  "gi",
+);
+
 /**
  * Replace Claude reserved tags in untrusted text with a visible marker.
  *
@@ -54,16 +60,25 @@ const RESERVED_TAGS = [
  * itself. Over-stripping looks like the safe direction until you remember
  * what this reads: crawled pages and retrieved documents, where a mangled
  * `<systemd>` silently corrupts the content being analyzed.
+ *
+ * The time this takes grows with the length of the text and no faster, for any
+ * text: the closing `>` is searched for once per tag found, and not again once
+ * the text holds no more of them. One pattern that reaches from `<` to `>`
+ * goes over the same characters again for every `<`, and a page of a few
+ * hundred kilobytes written for that would hold the process for a minute.
  */
 export function normalizeDelimiters(text: string): string {
-  let working = text;
-  for (const tag of RESERVED_TAGS) {
-    working = working.replace(
-      new RegExp(`<\\s*/?\\s*${tag}(?=[\\s/>])\\s*[^>]*>`, "gi"),
-      `[stripped:${tag}]`,
-    );
+  let out = "";
+  let kept = 0;
+  for (const match of text.matchAll(RESERVED_TAG_START)) {
+    // Inside a tag that is already stripped.
+    if (match.index < kept) continue;
+    const end = text.indexOf(">", match.index);
+    if (end === -1) break;
+    out += `${text.slice(kept, match.index)}[stripped:${match[1]?.toLowerCase()}]`;
+    kept = end + 1;
   }
-  return working;
+  return out + text.slice(kept);
 }
 
 /** A spotlighted span: the fenced text plus the random delimiter fencing it. */

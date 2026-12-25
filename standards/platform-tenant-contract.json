@@ -103,7 +103,7 @@
       }
     },
     "secret_access": {
-      "summary": "A pod reads its own secrets, through the pod role via the AWS SDK. Each is declared in spec.identity.directSecretReads, and the operator grants secretsmanager:GetSecretValue / DescribeSecret on exactly those. A tenant ships no ExternalSecret, SecretStore or PushSecret: each acts with the External Secrets controller's own identity, which reaches every tenant's secrets, so the AppProject and the cluster's admission rules refuse all of them.",
+      "summary": "A pod reads its own secrets, through the pod role via the AWS SDK. Each is declared in spec.identity.directSecretReads, and the operator grants secretsmanager:GetSecretValue / DescribeSecret on exactly those. The grant is IAM's half: the read also needs the operator's egress policy for the namespace to open Secrets Manager, and without that rule the call times out. A tenant ships no ExternalSecret, SecretStore or PushSecret: each acts with the External Secrets controller's own identity, which reaches every tenant's secrets, so the AppProject and the cluster's admission rules refuse all of them.",
       "directSecretReads": "A list of secret names under the tenant's own <platform>/<env>/ prefix (e.g. \"grafana/oncall-webhook-hmac\"). A handler re-fetches a rotation-sensitive one and caches it by version; startup config is loaded once. Each entry scopes to arn:...:secret:<platform>/<env>/<name>-*; leaving it empty means the tenant role holds no Secrets Manager grant at all."
     },
     "otel_resource_attrs": [

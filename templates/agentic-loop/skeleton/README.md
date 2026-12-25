@@ -19,6 +19,8 @@ npm run ask -- "What is 144 / 12?"        # one question, without the server
 npm run eval                              # the eval cases, if you included them
 ```
 
+`dev`, `ask`, `eval` and `start` also read a `.env` file, if there is one; `.env.example` lists what it can hold. A variable the shell sets wins over the file.
+
 The Kubernetes API server authorizes the forward as the user who opens it (`create` on `pods/portforward` in the Platform's namespace).
 
 | Command              | What it does                                        |
@@ -43,7 +45,7 @@ curl -s localhost:3000/api/ask -H 'Content-Type: application/json' -d '{"input":
 # {"response":"144 / 12 is 12.","finished":true,"toolCalls":["calculator"],"iterations":2}
 ```
 
-`finished` is false when the iteration limit ended the run before the model gave a final answer. A malformed request gets a 400, and a model that does not answer gets a 502.
+`finished` is false when a limit ended the run before the model finished its answer: the iterations of the run, or the tokens of one answer. A malformed request gets a 400, and a model that does not answer gets a 502.
 
 **The endpoint asks nobody who they are.** On a cluster the chart's network policy decides who reaches it. Whoever does can spend the Platform's model budget, so put authentication in front of it before you expose it.
 

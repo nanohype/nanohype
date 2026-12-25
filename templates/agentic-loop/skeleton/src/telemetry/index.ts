@@ -46,8 +46,8 @@ export function initTelemetry(): void {
 
 /**
  * Send what is still buffered, then stop. The server calls this once the
- * last request has finished, so the traces and counts of those requests are
- * in it. Never rejects and never waits longer than FLUSH_LIMIT_MS: a
+ * last request has finished or its time to finish is over, so the traces and
+ * counts of those requests are in it. Never rejects and never waits longer than FLUSH_LIMIT_MS: a
  * collector that is down must not keep the process from exiting.
  */
 export async function shutdownTelemetry(): Promise<void> {

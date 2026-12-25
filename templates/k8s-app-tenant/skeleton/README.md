@@ -64,7 +64,13 @@ The pod reads its secrets itself, under its own AWS identity. No key is copied i
 2. List `<name>` under `spec.identity.directSecretReads` in `platform.yaml` and reapply. The operator grants read on exactly that name.
 3. Read it in the app with the AWS SDK. `tenant-runtime` already carries the credentials, so the client takes none.
 
-Secrets Manager is an address like any other in the section above: the operator has to open it. Under an operator version that does not, the role may read the secret and the call still times out.
+**The read also needs a way out of the namespace.** The grant in step 2 is IAM's half. Secrets Manager is an address like any other in the section above, and only the operator can open it: without that rule the role may read the secret and the call still times out. Ask the cluster before you build on this:
+
+```bash
+kubectl -n tenants-__APP_NAME__ get ciliumnetworkpolicies -o yaml | grep secretsmanager
+```
+
+No output means that this cluster's operator does not open it.
 
 ## What lives where (don't put it in the wrong place)
 

@@ -22,6 +22,7 @@ let agent: ChildProcess;
 let output = "";
 let status: number | undefined;
 let exitCode: number | null;
+let exitDelayMs: number;
 
 async function listen(server: Server): Promise<number> {
   server.listen(0, "127.0.0.1");
@@ -125,7 +126,9 @@ beforeAll(async () => {
   const [res] = await answered;
   status = res.statusCode;
   res.resume();
+  const answeredAt = performance.now();
   [exitCode] = await exited;
+  exitDelayMs = performance.now() - answeredAt;
 }, 60_000);
 
 afterAll(() => {
@@ -137,6 +140,12 @@ describe("a running agent", () => {
   it("answers a request that was open when it was told to stop, then exits", () => {
     expect(status).toBe(400);
     expect(exitCode).toBe(0);
+  });
+
+  // The request above came over a connection its client keeps for the next
+  // one, as a load balancer does. Node holds such a connection for 5 seconds.
+  it("does not wait for a client that keeps its connection", () => {
+    expect(exitDelayMs).toBeLessThan(4_000);
   });
 
   it("sends its request metrics", () => {

@@ -67,8 +67,9 @@ Available tools: ${registry.names().join(", ")}`;
 export interface AgentResult {
   response: string;
   /**
-   * False when the iteration limit ended the run. `response` is then what
-   * the model had written up to that point, which may be nothing.
+   * False when the iteration limit ended the run, or the token limit of one
+   * answer cut the last one off. `response` is then what the model had
+   * written up to that point, which may be nothing.
    */
   finished: boolean;
   toolCallLog: string[];
@@ -180,7 +181,7 @@ export async function runAgent(userInput: string, options?: AgentRunOptions): Pr
     // If no tool calls, we're done -- extract the final text
     if (llmResponse.toolCalls.length === 0) {
       finalResponse = extractText(llmResponse);
-      finished = true;
+      finished = llmResponse.stopReason !== "max_tokens";
       break;
     }
 
@@ -292,7 +293,7 @@ export async function* runStream(
     // If no tool calls, we're done
     if (llmResponse.toolCalls.length === 0) {
       finalResponse = iterationText || extractText(llmResponse);
-      finished = true;
+      finished = llmResponse.stopReason !== "max_tokens";
       break;
     }
 
