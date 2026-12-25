@@ -13,8 +13,9 @@ export default defineConfig({
       // Gate the pure logic (chunking, retrieval, request timeouts, the eval
       // corpus loader and its assertion checks), the gateway providers, whose
       // request suite runs their `fetch` calls against an in-process HTTP
-      // server, and the bedrock providers, whose request suite runs the real
-      // SDK client over an in-process transport.
+      // server, the bedrock providers, whose request suite runs the real
+      // SDK client over an in-process transport, and the pinecone provider,
+      // whose request suite does the same over an in-process fetch.
       exclude: [
         "src/**/*.test.ts",
         "src/__tests__/**",
@@ -24,9 +25,9 @@ export default defineConfig({
         "src/logger.ts",
         // The CLI entry, the eval runner, the wiring that reads the environment,
         // the ingest IO path, the providers barrel, the providers other than
-        // gateway and bedrock, and the mock LLM and vector store. No suite
-        // measures these: the eval runner asks a live model, no suite reaches
-        // a pgvector, Pinecone or Qdrant endpoint, the
+        // gateway, bedrock and pinecone, and the mock LLM and vector store. No
+        // suite measures these: the eval runner asks a live model, no suite
+        // reaches a pgvector or Qdrant endpoint, the
         // Chroma suite runs only when CHROMA_TEST_URL names a live server, and
         // no suite calls the mocks.
         "src/index.ts",
@@ -39,7 +40,6 @@ export default defineConfig({
         "src/providers/mock-vectorstore.ts",
         "src/providers/mock.ts",
         "src/providers/pgvector.ts",
-        "src/providers/pinecone.ts",
         "src/providers/qdrant.ts",
       ],
       thresholds: {

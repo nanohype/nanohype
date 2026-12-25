@@ -8,7 +8,7 @@ No module-level mutable state: tool and resource registries are
 scoped to the server instance returned by create_server().
 """
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 from .config import Config
 from .logger import get_logger
@@ -18,7 +18,7 @@ from .tools.example import register_example_tool
 logger = get_logger("server")
 
 
-def create_server(config: Config) -> FastMCP:
+def create_server(config: Config) -> MCPServer:
     """Create and configure the MCP server.
 
     All tool and resource registrations happen here. Add new tools
@@ -29,12 +29,12 @@ def create_server(config: Config) -> FastMCP:
         config: Application configuration.
 
     Returns:
-        A fully configured FastMCP server instance.
+        A fully configured MCPServer instance.
     """
-    # FastMCP takes no version argument — the MCP handshake advertises the
-    # protocol version, not the server's. The server's own version is surfaced
-    # through the server-info resource, which is where a client looks for it.
-    server = FastMCP(name=config.server_name)
+    # The version goes out in the MCP handshake's server info; left unset, a
+    # client is told an empty string. The server-info resource carries the same
+    # value for a client that reads it there.
+    server = MCPServer(name=config.server_name, version=config.server_version)
 
     logger.info("server.create", name=config.server_name)
 

@@ -2,7 +2,7 @@
   "$schema": "./schemas/catalog.schema.json",
   "kind": "nanohype/catalog",
   "version": "1",
-  "generated_at": "2026-12-02T02:22:24.000Z",
+  "generated_at": "2026-12-25T04:11:36.000Z",
   "templates": [
     {
       "name": "a2a-agent",
@@ -819,7 +819,7 @@
     {
       "name": "mcp-server-python",
       "displayName": "MCP Server (Python)",
-      "description": "Scaffolds a Model Context Protocol server in Python using the official mcp SDK and FastMCP. Produces a working server with example tools and resources, configurable for stdio or streamable-http transport. Uses Pydantic for input validation and structlog for structured logging.",
+      "description": "Scaffolds a Model Context Protocol server in Python using the MCPServer class of the official mcp SDK. Produces a working server with example tools and resources, configurable for stdio or streamable-http transport. Uses Pydantic for input validation and structlog for structured logging.",
       "version": "0.1.0",
       "category": "ai-systems",
       "persona": [

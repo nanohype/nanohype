@@ -12,7 +12,9 @@ export default defineConfig({
       include: ["src/**/*.ts"],
       // Gate the module's pure logic: the provider registry, filter
       // compiler, similarity math, retry/batch helpers, and the circuit
-      // breaker. The pgvector/qdrant/pinecone providers need a live
+      // breaker. The pinecone provider is gated too: its suite runs the
+      // real SDK over an in-process fetch and reads the requests it sends.
+      // The pgvector/qdrant providers need a live
       // database and its credentials; bootstrap exits on an unresolved
       // placeholder; index.ts and providers/index.ts delegate and
       // re-export; the type modules hold interfaces and one-line guards;
@@ -26,7 +28,6 @@ export default defineConfig({
         "src/vector-store/providers/types.ts",
         "src/vector-store/providers/pgvector.ts",
         "src/vector-store/providers/qdrant.ts",
-        "src/vector-store/providers/pinecone.ts",
         "src/vector-store/providers/mock.ts",
         "src/vector-store/types.ts",
         "src/vector-store/filters/types.ts",

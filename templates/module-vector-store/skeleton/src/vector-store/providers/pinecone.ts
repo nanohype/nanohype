@@ -122,10 +122,12 @@ class PineconeProvider implements VectorStoreProvider {
 
   async delete(ids: string[]): Promise<void> {
     if (!this.index) throw new Error("Provider not initialized");
+    // The SDK rejects an empty id list; the other providers treat it as a no-op.
+    if (!ids.length) return;
 
     const ns = this.getNamespace();
     await withRetry(async () => {
-      await withTimeout(() => ns.deleteMany(ids), this.timeoutMillis, "Pinecone delete");
+      await withTimeout(() => ns.deleteMany({ ids }), this.timeoutMillis, "Pinecone delete");
     });
   }
 

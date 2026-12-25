@@ -1,6 +1,6 @@
 # mcp-server-python
 
-Scaffolds a [Model Context Protocol](https://modelcontextprotocol.io) server in Python using the official `mcp` SDK and FastMCP.
+Scaffolds a [Model Context Protocol](https://modelcontextprotocol.io) server in Python using the `MCPServer` class of the official `mcp` SDK.
 
 ## What you get
 
@@ -50,7 +50,7 @@ Scaffolds a [Model Context Protocol](https://modelcontextprotocol.io) server in 
 
 ## Prerequisites
 
-- Python >= 3.10
+- Python >= 3.11
 - pip
 
 ## After scaffolding
