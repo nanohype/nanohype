@@ -5,29 +5,37 @@
   "type": "module",
   "main": "dist/agent.js",
   "scripts": {
-    "start": "node --import tsx src/agent.ts",
-    "dev": "node --import tsx --watch src/agent.ts",
+    "ask": "tsx --env-file-if-exists=.env src/cli.ts",
+    "dev": "tsx --watch --env-file-if-exists=.env src/index.ts",
     "build": "tsc",
-    "eval": "node --import tsx src/eval/runner.ts",
+    "start": "node --env-file-if-exists=.env dist/index.js",
+    "eval": "tsx --env-file-if-exists=.env src/eval/runner.ts",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit",
+    "audit:prod": "npm audit --audit-level=high --omit=dev"
   },
   "dependencies": {
-    "@opentelemetry/api": "^1.9.0",
+    "@hono/node-server": "^2.1.6",
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/auto-instrumentations-node": "^0.85.0",
+    "@opentelemetry/sdk-node": "^0.303.0",
+    "hono": "^4.13.16",
+    "import-in-the-middle": "^3.7.0",
     "js-tiktoken": "^1.0.18",
-    "zod": "^4.0.0"
+    "zod": "^4.3.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@types/node": "^26.6.5",
-    "@vitest/coverage-v8": "^4.0.0",
-    "tsx": "^4.19.0",
+    "@vitest/coverage-v8": "^4.1.0",
+    "tsx": "^4.21.0",
     "typescript": "^7.0.0",
-    "vitest": "^4.0.0"
+    "vitest": "^4.1.0"
   },
   "engines": {
     "node": ">=26"

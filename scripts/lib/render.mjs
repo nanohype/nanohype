@@ -79,14 +79,15 @@ export function survivingPlaceholders(files, variables) {
 }
 
 /**
- * Render one catalog entry onto disk under `dir`.
+ * Render one catalog entry onto disk under `dir`. A required variable the
+ * caller does not give a value is probed.
  *
  * Returns `{ ok: true, manifest }`, or `{ ok: false, why }` naming what stopped
  * it. A caller running commands in the result wants the same answer a caller
  * checking the render wants, so the failure modes are the same ones and are
  * reported rather than thrown.
  */
-export async function renderEntryTo(source, renderTemplate, name, dir) {
+export async function renderEntryTo(source, renderTemplate, name, dir, given = {}) {
   let manifest;
   let files;
   try {
@@ -96,7 +97,8 @@ export async function renderEntryTo(source, renderTemplate, name, dir) {
   }
 
   const unsatisfiable = [];
-  const values = probeAll(manifest.variables, unsatisfiable);
+  const open = (manifest.variables ?? []).filter((v) => !(v.name in given));
+  const values = { ...probeAll(open, unsatisfiable), ...given };
   if (unsatisfiable.length > 0) {
     return { ok: false, why: `no probe value satisfies ${unsatisfiable.join(", ")}` };
   }

@@ -1,8 +1,16 @@
+import { trace } from "@opentelemetry/api";
+
 const LOG_LEVEL = process.env.LOG_LEVEL ?? "info";
 const LEVELS = { debug: 0, info: 1, warn: 2, error: 3 } as const;
 
 function shouldLog(level: keyof typeof LEVELS): boolean {
   return LEVELS[level] >= LEVELS[(LOG_LEVEL as keyof typeof LEVELS) ?? "info"];
+}
+
+/** The ids of the active span, so a log line leads to its trace; nothing without one. */
+function traceFields(): { trace_id?: string; span_id?: string } {
+  const span = trace.getActiveSpan()?.spanContext();
+  return span ? { trace_id: span.traceId, span_id: span.spanId } : {};
 }
 
 export function log(level: keyof typeof LEVELS, message: string, data?: Record<string, unknown>) {
@@ -11,6 +19,7 @@ export function log(level: keyof typeof LEVELS, message: string, data?: Record<s
     timestamp: new Date().toISOString(),
     level,
     message,
+    ...traceFields(),
     ...data,
   };
   const output = level === "error" ? console.error : console.log;

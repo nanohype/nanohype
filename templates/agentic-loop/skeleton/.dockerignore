@@ -1,0 +1,13 @@
+node_modules
+dist
+coverage
+.git
+.github
+.env
+.env.*
+*.test.ts
+src/__tests__
+Dockerfile
+.dockerignore
+npm-debug.log*
+.DS_Store

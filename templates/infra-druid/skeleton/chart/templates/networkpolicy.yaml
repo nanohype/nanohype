@@ -1,8 +1,4 @@
 {{- if .Values.networkPolicy.enabled -}}
-# Default-deny for the Druid cluster: the six services talk to each other freely,
-# while DNS, deep storage (HTTPS), and the metadata DB are the only egress allowed —
-# everything else is denied. Opt-in (networkPolicy.enabled). Add client ingress
-# sources via networkPolicy.extraIngress and extra destinations via extraEgress.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -17,7 +13,7 @@ spec:
     - Ingress
     - Egress
   ingress:
-    # Intra-cluster Druid service mesh (router ↔ broker ↔ coordinator ↔ overlord ↔ historical).
+    # The Druid processes among themselves, task pods included.
     - from:
         - podSelector:
             matchLabels:
@@ -26,25 +22,22 @@ spec:
     {{- toYaml . | nindent 4 }}
     {{- end }}
   egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "__PROJECT_NAME__.selectorLabels" . | nindent 14 }}
     # DNS
     - to:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: kube-system
-        - podSelector:
-            matchLabels:
-              k8s-app: kube-dns
       ports:
         - protocol: UDP
           port: 53
         - protocol: TCP
           port: 53
-    # Intra-cluster Druid service mesh
-    - to:
-        - podSelector:
-            matchLabels:
-              {{- include "__PROJECT_NAME__.selectorLabels" . | nindent 14 }}
-    # Deep storage over HTTPS (S3). IMDS blocked.
+    # S3 and the Kubernetes API, which listens on 443 or 6443 depending on the
+    # cluster. Not the link-local range: it holds the node's metadata service.
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
@@ -53,11 +46,51 @@ spec:
       ports:
         - protocol: TCP
           port: 443
-    # Metadata store (PostgreSQL 5432 / MySQL 3306 — set networkPolicy.metadataPort).
+        - protocol: TCP
+          port: 6443
+    # The one address of that range a pod needs: EKS Pod Identity's credentials.
+    - to:
+        - ipBlock:
+            cidr: 169.254.170.23/32
+      ports:
+        - protocol: TCP
+          port: 80
+    # The metadata database.
     - ports:
         - protocol: TCP
           port: {{ .Values.networkPolicy.metadataPort }}
     {{- with .Values.networkPolicy.extraEgress }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
+{{- if .Capabilities.APIVersions.Has "cilium.io/v2/CiliumNetworkPolicy" }}
+---
+# Cilium knows the Kubernetes API and the node a pod runs on by name, not by
+# address, so no ipBlock above matches either of them. This opens the two: the
+# API, and on the node the port where EKS Pod Identity hands out credentials.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ include "__PROJECT_NAME__.fullname" . }}
+  labels:
+    {{- include "__PROJECT_NAME__.labels" . | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      {{- include "__PROJECT_NAME__.selectorLabels" . | nindent 6 }}
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "6443"
+              protocol: TCP
+    - toEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+{{- end }}
 {{- end }}

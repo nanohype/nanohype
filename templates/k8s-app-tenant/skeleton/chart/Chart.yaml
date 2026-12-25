@@ -12,5 +12,5 @@ dependencies:
   # Vendored under charts/tenant-chart-base — kept in sync from the catalog template
   # by `npm run sync:library`.
   - name: tenant-chart-base
-    version: 0.2.0
+    version: 0.3.0
     repository: file://charts/tenant-chart-base

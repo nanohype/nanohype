@@ -1,8 +1,15 @@
 {{/*
-NetworkPolicy: the CR scaffold + a values-driven ingress and egress allow-list.
-Ingress varies by workload topology (single-pod vs api+web vs webhook+processor),
-so it's supplied per-app via `.Values.networkPolicy.ingress`; egress is the
-consumer's allow-list from `.Values.networkPolicy.egress`.
+NetworkPolicy: the incoming traffic the app serves, from
+`.Values.networkPolicy.ingress`. It varies by workload topology (single-pod vs
+api+web vs webhook+processor), so it's supplied per-app.
+
+Ingress only. The eks-agent-platform operator writes every outgoing rule of a
+tenant namespace from the Platform CR, and NetworkPolicies are additive, so an
+egress rule here could only widen what the operator opened: past the
+ModelGateway's guardrail and budget, or to another team's data. The cluster
+therefore refuses a tenant NetworkPolicy that names Egress, an empty list
+included (the `restrict-tenant-network-policies` admission rule in
+nanohype/eks-gitops), and this template has no way to write one.
 
 Usage (consumer templates/networkpolicy.yaml):
   {{ include "tenant-chart-base.networkpolicy" . }}
@@ -21,10 +28,7 @@ spec:
       {{- include "tenant-chart-base.selectorLabels" . | nindent 6 }}
   policyTypes:
     - Ingress
-    - Egress
   ingress:
     {{- toYaml .Values.networkPolicy.ingress | nindent 4 }}
-  egress:
-    {{- toYaml .Values.networkPolicy.egress | nindent 4 }}
 {{- end }}
 {{- end -}}

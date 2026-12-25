@@ -70,7 +70,6 @@ const CANDIDATES = ["myapp", "my-app", "my_app", "MyApp", "my.app", "1"];
  *     rather than files is never varied.
  */
 const KNOWN_BROKEN = new Set([
-  "agentic-loop src/agent.ts ./memory/conversation.js",
   "fine-tune-pipeline src/index.ts ./eval/compare.js",
   "guardrails src/guardrails/filters/__tests__/pipeline.test.ts ../content-policy.js",
   "guardrails src/guardrails/filters/index.ts ./content-policy.js",

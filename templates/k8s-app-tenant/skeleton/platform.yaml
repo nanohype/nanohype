@@ -1,21 +1,30 @@
-# Platform CR — declares the tenant boundary. Apply this ONCE during initial tenant
-# setup (kubectl apply -f platform.yaml). Three CRs:
+# The tenant boundary. Apply this ONCE during initial tenant setup:
+#
+#   kubectl apply -f platform.yaml
+#
+# Three CRs:
 #   - BudgetPolicy (governance.nanohype.dev) — referenced by Platform.spec.budget (required)
 #   - Platform     (platform.nanohype.dev)   — the tenant declaration
 #   - ModelGateway (agents.nanohype.dev)     — the model plane: the routes the app names
 #
+# All three live in eks-agent-platform, the namespace the operator runs in, which
+# exists before any tenant does. The app runs in a namespace of its own,
+# tenants-__APP_NAME__, which the operator creates from the Platform below.
+#
 # The eks-agent-platform operator reconciles from the Platform CR:
 #   - Namespace tenants-__APP_NAME__, where the chart and the gateway run (Pod
-#     Security Standards baseline label)
+#     Security Standards restricted label)
 #   - ResourceQuota + LimitRange
-#   - Default-deny NetworkPolicy (the chart layers app-specific egress on top)
+#   - Default-deny network policies, and every outgoing rule the namespace has:
+#     DNS, the model gateway, the telemetry collector, the Pod Identity endpoint
+#     and the datastores declared below. The chart adds incoming rules only
 #   - ArgoCD AppProject scoped to this Platform
 #   - Per-Platform IAM role: a baseline policy + spec.identity.extraPolicyArns,
 #     scoped to the families in spec.identity.allowedModelFamilies, plus a
 #     datastore-access policy generated from spec.datastores and a
 #     capability-access policy generated from spec.identity.capabilities
-# The datastores declared below are provisioned by the generic tenant-substrate
-# module from this same declaration — there is no per-app substrate component.
+# The declared datastores are provisioned by the generic tenant-substrate module
+# from this same declaration — there is no per-app substrate component.
 # BudgetPolicy drives the spend kill-switch (fires at 120% of monthlyUsd when
 # killSwitchEnabled).
 #
@@ -24,15 +33,15 @@
 # per-Platform IAM role via an EKS Pod Identity association, so the pod runs as
 # it and the chart carries no role ARN (serviceAccount.create: false).
 #
-# Once Platform.status.phase is Ready, the ApplicationSet entry in __GITOPS_REPO__
-# takes over reconciling the chart.
+# Once Platform.status.phase is Ready, gitops/applicationset-entry.yaml takes over
+# reconciling the chart.
 
 ---
 apiVersion: governance.nanohype.dev/v1alpha1
 kind: BudgetPolicy
 metadata:
   name: __APP_NAME__
-  namespace: tenants-__TENANT__
+  namespace: eks-agent-platform
 spec:
   platformRef:
     name: __APP_NAME__
@@ -45,7 +54,7 @@ apiVersion: platform.nanohype.dev/v1alpha1
 kind: Platform
 metadata:
   name: __APP_NAME__
-  namespace: tenants-__TENANT__
+  namespace: eks-agent-platform
 spec:
   displayName: __APP_NAME__
   # persona ∈ sales-ops | support | finance | ops | founder | eng | marketing |
@@ -75,12 +84,12 @@ spec:
     #                          scheduler-invoke role targeting the tenant's queues
     # capabilities:
     #   - ses
-    # Secrets the pod reads itself via the AWS SDK, named under the tenant's own
-    # <platform>/<env>/ prefix; the operator grants read on exactly these. Most
-    # secrets arrive via the chart's ExternalSecret (projected by the cluster's
-    # External Secrets controller) and need no entry — omit the field for those.
+    # The app's secrets. The pod reads them itself from AWS Secrets Manager via
+    # the AWS SDK, named under the tenant's own <platform>/<env>/ prefix; the
+    # operator grants read on exactly these. A tenant ships no ExternalSecret:
+    # the cluster refuses the kind. See "Secrets" in README.md.
     # directSecretReads:
-    #   - grafana/oncall-webhook-hmac
+    #   - app-secrets          # __APP_NAME__/<env>/app-secrets
   compliance:
     soc2: true
     hipaa: false
@@ -91,14 +100,16 @@ spec:
   # generates the scoped IAM to reach it. Omit a kind's config block to take the
   # young/light defaults (keyValue requires its partitionKey). deletionPolicy
   # defaults to Retain, so deleting this CR orphans the datastore intact.
-  # Remove this block if the tenant has no stateful needs.
-  datastores:
-    - name: main
-      kind: relational
-    - name: events
-      kind: queue
-      queue:
-        maxReceiveCount: 3
+  # Declare only what the app uses. Each entry costs money from the day it is
+  # provisioned, a relational one by the hour, and each opens the namespace's
+  # network to its kind of store.
+  # datastores:
+  #   - name: main
+  #     kind: relational
+  #   - name: events
+  #     kind: queue
+  #     queue:
+  #       maxReceiveCount: 3
 ---
 # The model plane. The app names a route, never a model: this CR maps `default`
 # to a Bedrock inference profile, and the gateway rewrites each request
@@ -112,7 +123,7 @@ apiVersion: agents.nanohype.dev/v1alpha1
 kind: ModelGateway
 metadata:
   name: __APP_NAME__
-  namespace: tenants-__TENANT__
+  namespace: eks-agent-platform
 spec:
   platformRef:
     name: __APP_NAME__

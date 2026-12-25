@@ -24,7 +24,7 @@
       {
         "id": "k8s-facing",
         "applies_to": "ArgoCD Applications, Helm release names, and Kubernetes namespaces.",
-        "rule": "No environment token — the destination cluster already is the environment, so a token is redundant noise. Namespace idiom: tenants-<app> for a tenant workload (operator-reconciled), tenants-<team> for the CR-home namespace, <addon> (or its upstream default) for platform addons.",
+        "rule": "No environment token — the destination cluster already is the environment, so a token is redundant noise. Namespace idiom: tenants-<app> for a tenant workload (operator-reconciled), eks-agent-platform for the Platform CRs that declare it, <addon> (or its upstream default) for platform addons.",
         "example": "cert-manager, tenants-competitive-intelligence"
       },
       {

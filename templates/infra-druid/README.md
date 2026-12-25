@@ -1,73 +1,54 @@
 # infra-druid
 
-Helm chart for deploying an Apache Druid OLAP cluster on Kubernetes. Six services (router, broker, coordinator, overlord, historical, task) with Kubernetes-native service discovery, configurable metadata and deep storage backends, and production-grade defaults.
+A Helm chart that runs [Apache Druid](https://druid.apache.org/) on any Kubernetes cluster: a database for fast queries over large amounts of event data.
 
 ## What you get
 
-- Helm chart with all six Druid services as StatefulSets (router uses Deployment)
-- Per-component ConfigMaps with runtime properties, JVM settings, and log4j configuration
-- Shared ConfigMap for common runtime properties (discovery, metadata, deep storage, extensions)
-- Kubernetes-native service discovery (no ZooKeeper dependency)
-- ServiceAccount with configurable IAM role annotation for cloud storage access
-- Optional cert-manager Certificate for internal mTLS between Druid services
-- Optional Prometheus metrics emitter with scrape annotations
-- K8s-native task execution via pod templates (overlord launches task pods directly)
+- Router, broker, coordinator, overlord and historical as StatefulSets, and a pod of its own for every ingestion task
+- PostgreSQL for the metadata and S3 for the data; no ZooKeeper, the processes find each other through the Kubernetes API
+- Three ServiceAccounts with only the rights each part needs
+- Sign-in for people and for the processes among themselves, with passwords from Secrets you create
+- TLS on every connection, with certificates that cert-manager issues and renews (switchable)
+- Prometheus metrics on every pod, task pods included (switchable)
+- A NetworkPolicy, off until you turn it on
+- A guide from an empty namespace to the first query
+
+The chart brings its own accounts and roles, so it belongs in a namespace you run yourself. A tenant namespace of the platform ([k8s-app-tenant](../k8s-app-tenant/)) refuses both.
 
 ## Variables
 
-| Variable            | Type   | Default                     | Description                           |
-| ------------------- | ------ | --------------------------- | ------------------------------------- |
-| `ProjectName`       | string | (required)                  | Kebab-case project name               |
-| `Description`       | string | `Apache Druid OLAP cluster` | Project description                   |
-| `DruidVersion`      | string | `36.0.0`                    | Druid container image version         |
-| `MetadataDriver`    | string | `postgresql`                | Metadata storage driver               |
-| `DeepStorageType`   | string | `s3`                        | Deep storage backend                  |
-| `IncludeMonitoring` | bool   | `true`                      | Include Prometheus metrics emitter    |
-| `IncludeTls`        | bool   | `true`                      | Include cert-manager TLS certificates |
+| Variable            | Type   | Default                     | Description                                                         |
+| ------------------- | ------ | --------------------------- | ------------------------------------------------------------------- |
+| `ProjectName`       | string | (required)                  | Kebab-case project name; names the chart                            |
+| `Description`       | string | `Apache Druid OLAP cluster` | Project description                                                 |
+| `DruidVersion`      | string | `39.0.0`                    | Version of the `apache/druid` image                                 |
+| `IncludeMonitoring` | bool   | `true`                      | Serve Prometheus metrics; `metrics.enabled` in the chart            |
+| `IncludeTls`        | bool   | `true`                      | Encrypt all traffic, needs cert-manager; `tls.enabled` in the chart |
 
 ## Project layout
 
 ```text
 <ProjectName>/
-  chart/
-    Chart.yaml                          # Helm chart metadata
-    values.yaml                         # All component defaults
-    templates/
-      _helpers.tpl                      # Naming, labels, selector helpers
-      configmap.yaml                    # Shared runtime properties
-      serviceaccount.yaml               # ServiceAccount with IAM annotation
-      certificate.yaml                  # (optional) cert-manager mTLS
-      router/
-        statefulset.yaml                # Router StatefulSet
-        service.yaml                    # Router headless Service
-        configmap.yaml                  # Router runtime properties
-      broker/
-        statefulset.yaml                # Broker StatefulSet
-        service.yaml                    # Broker headless Service
-        configmap.yaml                  # Broker runtime properties
-      coordinator/
-        statefulset.yaml                # Coordinator StatefulSet
-        service.yaml                    # Coordinator headless Service
-        configmap.yaml                  # Coordinator runtime properties
-      overlord/
-        statefulset.yaml                # Overlord StatefulSet
-        service.yaml                    # Overlord headless Service
-        configmap.yaml                  # Overlord runtime properties
-      historical/
-        statefulset.yaml                # Historical StatefulSet
-        service.yaml                    # Historical headless Service
-        configmap.yaml                  # Historical runtime properties
-      task/
-        pod-template.yaml               # K8s-native task pod template
-  .env.example                          # Required secrets and config
+  README.md               # What it needs, install, first query, day two
   .gitignore
-  README.md                             # Architecture and production checklist
+  chart/
+    Chart.yaml
+    values.yaml           # Everything you tune, service by service
+    templates/
+      _config.tpl         # Druid's own settings: the ones that connect the parts
+      _helpers.tpl        # Names, labels, and what all pods have in common
+      configmap.yaml      # The settings as files, shared and per service
+      statefulset.yaml    # The five services
+      service.yaml        # A headless Service for each
+      tasks.yaml          # What an ingestion task runs as
+      rbac.yaml           # Three accounts and what each may do
+      certificate.yaml    # The release's own authority and certificate (TLS)
+      networkpolicy.yaml  # Who may reach what (off by default)
 ```
 
 ## Pairs with
 
-- [monitoring-stack](../monitoring-stack/) -- Grafana + Prometheus for Druid metrics
-- [k8s-deploy](../k8s-deploy/) -- deploy alongside other Kubernetes workloads
+- [ts-service](../ts-service/) -- a service that asks Druid: SQL over HTTP, `POST /druid/v2/sql` on the router
 
 ## Nests inside
 

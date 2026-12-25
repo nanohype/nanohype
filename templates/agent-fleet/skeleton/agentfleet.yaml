@@ -18,7 +18,7 @@ apiVersion: agents.nanohype.dev/v1alpha1
 kind: AgentFleet
 metadata:
   name: __FLEET_NAME__
-  namespace: tenants-__TENANT__
+  namespace: eks-agent-platform
 spec:
   # The owning Platform (rendered by k8s-app-tenant). Must already be Ready.
   platformRef:
