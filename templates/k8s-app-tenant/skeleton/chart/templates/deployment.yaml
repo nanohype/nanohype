@@ -1,3 +1,9 @@
+{{- /* OTEL_RESOURCE_ATTRIBUTES is the one variable the OpenTelemetry SDKs read
+       resource attributes from: every key=value pair, comma-separated. */ -}}
+{{- $otelPairs := list -}}
+{{- range $k, $v := .Values.otel.resourceAttributes -}}
+{{- $otelPairs = append $otelPairs (printf "%s=%s" $k $v) -}}
+{{- end -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -41,14 +47,18 @@ spec:
               containerPort: {{ .Values.service.targetPort }}
               protocol: TCP
           env:
-            {{- range $k, $v := .Values.otel.resourceAttributes }}
-            - name: OTEL_RESOURCE_ATTRIBUTES_{{ $k | upper | replace "." "_" | replace "-" "_" }}
-              value: {{ $v | quote }}
-            {{- end }}
+            - name: PORT
+              value: {{ .Values.service.targetPort | quote }}
+            {{- if .Values.otel.enabled }}
+            - name: OTEL_SERVICE_NAME
+              value: {{ include "tenant-chart-base.name" . | quote }}
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: {{ join "," $otelPairs | quote }}
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: {{ .Values.otel.endpoint | quote }}
             - name: OTEL_EXPORTER_OTLP_PROTOCOL
               value: {{ .Values.otel.protocol | quote }}
+            {{- end }}
             {{- if .Values.modelGateway.enabled }}
             - name: MODEL_GATEWAY_ENDPOINT
               value: {{ .Values.modelGateway.endpoint | quote }}
@@ -57,11 +67,10 @@ spec:
             - name: EMBEDDING_ROUTE
               value: {{ .Values.modelGateway.embeddingRoute | quote }}
             {{- end }}
-          {{- if .Values.externalSecret.enabled }}
-          envFrom:
-            - secretRef:
-                name: {{ include "tenant-chart-base.fullname" . }}-secrets
-          {{- end }}
+            {{- range $k, $v := .Values.env }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
           livenessProbe:
             {{- toYaml .Values.probes.liveness | nindent 12 }}
           readinessProbe:

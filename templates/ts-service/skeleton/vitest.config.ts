@@ -11,13 +11,14 @@ export default defineConfig({
       reporter: ["text", "html"],
       include: ["src/**/*.ts"],
       // Gate the reusable scaffolding (middleware, domain, health/readiness,
-      // metrics). Excluded: wiring/bootstrap (index, bootstrap, app, config,
-      // telemetry), generated/openapi surfaces, type decls, and the `example.*`
-      // demo handlers a consumer replaces.
+      // metrics). Excluded: wiring/bootstrap (index, server, bootstrap, app,
+      // config, telemetry), generated/openapi surfaces, type decls, and the
+      // `example.*` demo handlers a consumer replaces.
       exclude: [
         "src/**/*.test.ts",
         "src/__tests__/**",
         "src/index.ts",
+        "src/server.ts",
         "src/bootstrap.ts",
         "src/app.ts",
         "src/config.ts",

@@ -27,7 +27,7 @@ variables:
   - name: Tenant
     type: string
     placeholder: '__TENANT__'
-    description: 'Owning team: the tenants-<team> namespace the Platform, BudgetPolicy and ModelGateway CRs are applied in, the Platform''s spec.tenant, and the team label on the chart''s resources and telemetry.'
+    description: 'Owning team: the Platform''s spec.tenant, and the team label on the chart''s resources and telemetry.'
     required: true
     validation:
       pattern: '^[a-z][a-z0-9-]*$'

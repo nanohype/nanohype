@@ -40,13 +40,16 @@ describe("loadStandard", () => {
     expect(s.content.required_artifacts.length).toBeGreaterThan(0);
     expect(s.content.platform_cr_shape.kind).toBe("Platform");
     expect(s.content.otel_resource_attrs.some((a) => a.name === "agents.tenant")).toBe(true);
-    // The three identity rules are the ones whose violation breaks the
-    // operator-owned identity binding, so they are the ones that reject.
+    // A violation of the first three breaks the operator-owned identity
+    // binding, and the cluster refuses the objects of the last two at
+    // admission, so these are the ones that reject.
     const rejects = s.content.rules.filter((r) => r.severity === "reject").map((r) => r.id);
     expect(rejects).toEqual([
       "no-chart-iam-role",
       "no-chart-serviceaccount",
       "no-role-arn-annotation",
+      "no-chart-egress",
+      "no-chart-external-secret",
     ]);
   });
 

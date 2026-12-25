@@ -2,105 +2,107 @@
 
 __DESCRIPTION__
 
-## Architecture
+A Helm chart that runs [Apache Druid](https://druid.apache.org/) __DRUID_VERSION__ on Kubernetes. PostgreSQL holds the metadata, S3 the data.
 
-This Helm chart deploys a complete [Apache Druid](https://druid.apache.org/) __DRUID_VERSION__ OLAP cluster on Kubernetes with six services:
+| Part        | What it does                                          | Port                      |
+| ----------- | ----------------------------------------------------- | ------------------------- |
+| Router      | The address for clients: SQL, API, web console        | 9088                      |
+| Broker      | Splits a query and merges the answers                 | 8282                      |
+| Historical  | Keeps a local copy of the data and answers from it    | 8283                      |
+| Coordinator | Decides which historical holds what, and for how long | 8281                      |
+| Overlord    | Takes ingestion tasks and starts a pod for each       | 8290                      |
+| Task pod    | Reads a source, writes the data to S3, ends           | 8091, or 8100 without TLS |
 
-| Service | Role | Port |
-|---|---|---|
-| **Router** | HTTP gateway, routes queries to brokers | 9088 |
-| **Broker** | Query federation, merges results from historicals | 8282 |
-| **Coordinator** | Segment management, data balancing, retention | 8281 |
-| **Overlord** | Task management, ingestion coordination | 8290 |
-| **Historical** | Serves immutable segments from deep storage | 8283 |
-| **Task** | K8s-native task pods launched by the overlord | 8091 |
+## What it needs
 
-Key design decisions:
+- **A namespace of its own.** The overlord may start pods there, and a pod can run under any account of its namespace.
+- **amd64 nodes.** The image is not published for arm64. Without an amd64 node the pods stay `Pending`. As shipped they request 4.25 CPUs and 17 GiB of memory, and every running task 1 CPU and 3 GiB more.
+- **cert-manager** in the cluster, or `--set tls.enabled=false`.
+- **A PostgreSQL database**: `CREATE DATABASE druid OWNER druid ENCODING 'UTF8';`
+- **Two S3 buckets**, one for the data and one for the logs of ingestion tasks.
+- **Access to them.** On EKS, associate one IAM role with the ServiceAccounts `__PROJECT_NAME__` and `__PROJECT_NAME__-overlord` through EKS Pod Identity. It needs `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on the objects, and `s3:ListBucket` and `s3:GetBucketLocation` on the buckets. With IRSA, set the role in `serviceAccount.annotations` instead.
 
-- **Kubernetes-native discovery** -- no ZooKeeper dependency; uses `druid.discovery.type=k8s`
-- **K8s-native task execution** -- overlord launches task pods directly via the Kubernetes API
-- **__METADATA_DRIVER__** for metadata storage
-- **__DEEP_STORAGE_TYPE__** for deep storage (segments and index logs)
-- **Headless Services** for stable pod DNS required by K8s discovery
+## Install
 
-## Prerequisites
-
-- Kubernetes cluster (1.27+)
-- [Helm](https://helm.sh/) >= 3.0
-- A __METADATA_DRIVER__ database accessible from the cluster
-- __DEEP_STORAGE_TYPE__ bucket(s) for deep storage and index logs
-- K8s Secret with metadata DB credentials (see `.env.example`)
-
-## Getting Started
-
-### Install
+Fill in the first two lines and the names of your buckets:
 
 ```bash
-# Create namespace
+DB_HOST=db.example.com
+DB_PASSWORD='...'
+
 kubectl create namespace druid
 
-# Create the metadata secret
-kubectl create secret generic druid-metadata \
-  --namespace druid \
+kubectl create secret generic druid-metadata --namespace druid \
   --from-literal=username=druid \
-  --from-literal=password=changeme \
-  --from-literal=uri=jdbc:__METADATA_DRIVER__://db-host:5432/druid
+  --from-literal=password="$DB_PASSWORD" \
+  --from-literal=uri="jdbc:postgresql://$DB_HOST:5432/druid"
 
-# Install the chart
-helm install __PROJECT_NAME__ ./chart --namespace druid
+# Three passwords nobody has to think up
+for name in admin system keystore; do
+  kubectl create secret generic "druid-$name" --namespace druid \
+    --from-literal=password="$(openssl rand -hex 24)"
+done
+
+helm install __PROJECT_NAME__ ./chart --namespace druid \
+  --set deepStorage.bucket=my-segments \
+  --set deepStorage.indexLogsBucket=my-task-logs
+
+kubectl get pods --namespace druid --watch
 ```
 
-### Upgrade
+After a minute or two all five pods are `1/1`.
+
+## First query
+
+Open a connection to the router and get what a client needs, the certificate of this release's own authority and the password of the user `admin`:
 
 ```bash
-helm upgrade __PROJECT_NAME__ ./chart --namespace druid
+kubectl port-forward --namespace druid service/__PROJECT_NAME__-router 9088 &
+
+kubectl get secret __PROJECT_NAME__-tls --namespace druid \
+  -o jsonpath='{.data.ca\.crt}' | base64 -d > ca.crt
+PASSWORD=$(kubectl get secret druid-admin --namespace druid \
+  -o jsonpath='{.data.password}' | base64 -d)
 ```
 
-### Uninstall
+Load two rows. This starts a task, which runs in pods of its own:
 
 ```bash
-helm uninstall __PROJECT_NAME__ --namespace druid
+cat > first.json <<'JSON'
+{"query": "REPLACE INTO visits OVERWRITE ALL SELECT TIME_PARSE('2026-01-01') AS __time, city, n FROM (VALUES ('Oslo', 3), ('Lima', 5)) AS t (city, n) PARTITIONED BY ALL"}
+JSON
+
+curl --cacert ca.crt --user "admin:$PASSWORD" --json @first.json \
+  https://localhost:9088/druid/v2/sql/task
 ```
 
-## Configuration
-
-All component settings are in `chart/values.yaml`. Key sections:
-
-- **image** -- Druid container image and tag
-- **securityContext** -- Pod security (runAsNonRoot, fsGroup)
-- **secrets** -- K8s Secret names for metadata, admin, and system credentials
-- **deepStorage** -- Bucket names for segments and index logs
-- **router/broker/coordinator/overlord/historical/task** -- Per-component replicas, resources, runtime properties, and JVM settings
-
-### Scaling
+Give it two or three minutes: after a start the overlord waits one minute before it takes tasks, and the coordinator looks for new data once a minute. Then ask for them:
 
 ```bash
-# Scale historicals to 3 replicas
-helm upgrade __PROJECT_NAME__ ./chart --namespace druid \
-  --set historical.replicas=3
-
-# Increase broker memory
-helm upgrade __PROJECT_NAME__ ./chart --namespace druid \
-  --set broker.resources.limits.memory=16Gi \
-  --set broker.jvm="-Xms8g\n-Xmx8g\n-XX:MaxDirectMemorySize=4g"
+curl --cacert ca.crt --user "admin:$PASSWORD" \
+  --json '{"query": "SELECT city, SUM(n) AS n FROM visits GROUP BY city"}' \
+  https://localhost:9088/druid/v2/sql
 ```
 
-## Production Readiness
+The web console at <https://localhost:9088> shows tasks, tables and queries. Sign in as `admin`. The browser warns, because it does not know this release's authority.
 
-- [ ] Configure metadata storage credentials in a K8s Secret
-- [ ] Create deep storage bucket(s) with appropriate IAM permissions
-- [ ] Set ServiceAccount annotation for IRSA or workload identity
-- [ ] Tune JVM heap and direct memory per component for your workload
-- [ ] Set historical `storage.size` to match `server.maxSize` in runtime properties
-- [ ] Scale historicals based on data volume (1 replica per ~50GB active segments)
-- [ ] Enable TLS (cert-manager Certificate) for internal mTLS between services
-- [ ] Configure Prometheus scraping for Druid metrics on port 9000
-- [ ] Set resource requests/limits based on cluster capacity and workload profile
-- [ ] Configure retention rules via the Coordinator console
-- [ ] Back up metadata database regularly
-- [ ] Set up PodDisruptionBudgets for coordinator and overlord (single-replica services)
-- [ ] Test rolling upgrades with `helm upgrade --set image.tag=<new-version>`
+Without TLS the address starts with `http://`, and `--cacert` is not needed.
 
-## License
+## Settings
 
-See [LICENSE](LICENSE) for details.
+`chart/values.yaml` holds everything you tune, service by service: replicas, resources, heap (`jvm`) and Druid properties (`runtime`). A change of settings replaces the pods that read them; one under `task` applies to the tasks that start a minute later. Keep your own values in a file and pass it with `--values`.
+
+- **More data**: raise `historical.replicas`. Every historical holds up to `historical.storage.segments`, and Druid keeps two copies of everything unless a retention rule says otherwise.
+- **More extensions**: add them to `extensions`. Kafka ingestion and DataSketches are in the list already.
+- **Another database or store**: the chart is written for PostgreSQL and S3. For Google Cloud Storage or Azure, change the extension and the `druid.storage` lines in `chart/templates/_config.tpl`. MySQL also needs an image with its driver added.
+- **Metrics**: every pod serves them on port 9000 and carries `prometheus.io/scrape` and `prometheus.io/port` for a collector that looks for those.
+
+## Before production
+
+- [ ] Run two of each service (`replicas: 2`). With one, an upgrade or a node drain interrupts it until the new pod is ready.
+- [ ] Back up the PostgreSQL database. It knows which data in S3 belongs to which table; without it the buckets are only files.
+- [ ] Turn on `networkPolicy.enabled`, and list the clients of the router and your metrics collector in `extraIngress`, Kafka and other sources in `extraEgress`.
+- [ ] Give people and services users of their own, with only the rights they need, instead of `admin`. [Druid's guide](https://druid.apache.org/docs/latest/development/extensions-core/druid-basic-security) has the calls; on the router they start with `/proxy/coordinator/druid-ext/basic-security`.
+- [ ] Set retention rules, so that old data leaves the historicals.
+
+At its first start Druid creates the users `admin` and `druid_system` with the passwords from `druid-admin` and `druid-system`, and from then on keeps both in its database. To change one later, change it through that API first and in the Secret after. For `druid_system` restart the pods as well: they sign in to each other with what the Secret says.

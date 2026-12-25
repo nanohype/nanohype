@@ -107,7 +107,7 @@ A decision guide for selecting and composing templates. Read this to understand 
 
 ### Composition rules
 
-1. **AI systems + applications** — AI systems provide the intelligence, applications provide the interface. An agentic-loop needs a ts-service or next-app to expose it to users.
+1. **AI systems + applications** — AI systems provide the intelligence, applications provide the interface. An agentic-loop answers HTTP requests from other services; a ts-service or next-app in front of it gives it users and sign-in.
 2. **Modules plug into applications** — Modules are never standalone. They add capabilities (auth, database, caching) to a service or AI system.
 3. **Infrastructure deploys everything** — Pick one deploy target per project. k8s-app-tenant when the app is a Platform tenant, k8s-deploy for a generic cluster. Cloud substrate is declared, not scaffolded: databases, buckets and queues belong in the tenant's Platform, not in the app.
 4. **monorepo wraps multi-template projects** — When scaffolding 3+ templates for one project, start with monorepo and nest the others inside.
@@ -119,7 +119,7 @@ A decision guide for selecting and composing templates. Read this to understand 
 
 ### AI Systems
 
-**agentic-loop** — Reach for this when the project needs autonomous AI behavior: an agent that reasons, calls tools, and iterates until it solves the problem. The core pattern for chatbots, copilots, and automated workflows. Pairs with mcp-server-ts for tools and eval-harness for testing.
+**agentic-loop** — Reach for this when the project needs autonomous AI behavior: an agent that reasons, calls tools, and iterates until it solves the problem. The core pattern for chatbots, copilots, and automated workflows. Runs as an HTTP service, and deploys with k8s-app-tenant. Pairs with mcp-server-ts for tools and eval-harness for testing.
 
 **rag-pipeline** — Reach for this when the project has documents, data, or knowledge to query with natural language. Ingestion, chunking, embedding, vector search, and generation with citations. The go-to for searching your own docs and answering questions from your own data.
 
@@ -169,7 +169,7 @@ A decision guide for selecting and composing templates. Read this to understand 
 
 **monorepo** — Reach for this when the project involves 3+ templates. Turborepo workspace with shared TypeScript config and Biome for lint + format. Everything else nests inside.
 
-**infra-druid** — Reach for this when the project needs real-time analytics. Apache Druid OLAP cluster on Kubernetes with all six services (router, broker, coordinator, overlord, historical, task). Kubernetes-native discovery (no ZooKeeper), S3 deep storage, PostgreSQL metadata, optional mTLS and Prometheus monitoring.
+**infra-druid** — Reach for this when the project needs fast queries over large amounts of event data. A Helm chart that runs Apache Druid on any Kubernetes cluster: five services, a pod of its own for every ingestion task, no ZooKeeper. PostgreSQL holds the metadata and S3 the data. Sign-in is on; TLS and Prometheus metrics are a switch each.
 
 ### Composable Modules
 

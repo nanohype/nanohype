@@ -1,6 +1,9 @@
 # ── Build Stage ───────────────────────────────────────────────────────
+#
+# On the machine's own architecture whatever the image is for: the compiled
+# JavaScript is the same for all of them, and an emulated compiler is slow.
 
-FROM node:26-alpine AS builder
+FROM --platform=$BUILDPLATFORM node:26-alpine AS builder
 
 WORKDIR /app
 

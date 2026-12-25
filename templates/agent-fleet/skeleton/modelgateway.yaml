@@ -13,7 +13,7 @@ apiVersion: agents.nanohype.dev/v1alpha1
 kind: ModelGateway
 metadata:
   name: __APP_NAME__-gateway
-  namespace: tenants-__TENANT__
+  namespace: eks-agent-platform
 spec:
   # The owning Platform (rendered by k8s-app-tenant). Must already be Ready.
   platformRef:
