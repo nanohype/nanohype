@@ -70,6 +70,7 @@ templates:
       PlatformName: '${ProjectName}'
       LlmProvider: '${LlmProvider}'
       IncludeMemory: true
+      IncludeDocker: false
 
   - template: rag-pipeline
     path: packages/rag

@@ -72,6 +72,7 @@ templates:
       PlatformName: '${ProjectName}'
       LlmProvider: '${LlmProvider}'
       IncludeMemory: true
+      IncludeDocker: false
 
   - template: agentic-loop
     path: packages/agents/writer
@@ -80,6 +81,7 @@ templates:
       PlatformName: '${ProjectName}'
       LlmProvider: '${LlmProvider}'
       IncludeMemory: true
+      IncludeDocker: false
 
   - template: eval-harness
     path: packages/evals

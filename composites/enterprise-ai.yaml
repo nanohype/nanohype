@@ -75,6 +75,7 @@ templates:
       PlatformName: '${ProjectName}'
       LlmProvider: '${LlmProvider}'
       IncludeMemory: true
+      IncludeDocker: false
 
   - template: mcp-server-ts
     path: packages/tools

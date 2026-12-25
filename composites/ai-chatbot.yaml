@@ -71,6 +71,7 @@ templates:
       LlmProvider: '${LlmProvider}'
       IncludeMemory: true
       IncludeEval: false
+      IncludeDocker: false
 
   - template: ts-service
     path: apps/api

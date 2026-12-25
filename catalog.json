@@ -2,7 +2,7 @@
   "$schema": "./schemas/catalog.schema.json",
   "kind": "nanohype/catalog",
   "version": "1",
-  "generated_at": "2026-12-25T21:44:39.000Z",
+  "generated_at": "2026-12-25T21:44:40.000Z",
   "templates": [
     {
       "name": "a2a-agent",
@@ -88,7 +88,7 @@
     {
       "name": "agentic-loop",
       "displayName": "Agentic Loop",
-      "description": "Scaffolds a TypeScript agentic loop that sends messages to an LLM, detects tool-call requests in the response, executes them via a typed tool registry, appends results, and repeats until the model stops calling tools or an iteration limit is reached. Calls the Platform's ModelGateway with tool use and holds no model credential. Includes an optional conversation memory subsystem with token-aware truncation, and an optional eval harness for assertion-based testing against fixture files.",
+      "description": "Scaffolds a TypeScript agentic loop that sends messages to an LLM, detects tool-call requests in the response, executes them via a typed tool registry, appends results fenced as untrusted data, and repeats until the model stops calling tools or an iteration limit is reached. Calls the Platform's ModelGateway with tool use and holds no model credential. Runs as an HTTP service with health probes and telemetry, and from the terminal. Includes an optional conversation memory subsystem with token-aware truncation, an optional eval suite of golden and adversarial cases, and an optional container image build.",
       "version": "0.1.0",
       "category": "ai-systems",
       "persona": [

@@ -64,6 +64,7 @@ templates:
       PlatformName: '${ProjectName}'
       LlmProvider: '${LlmProvider}'
       IncludeMemory: true
+      IncludeDocker: false
 
   - template: guardrails
     path: packages/guardrails

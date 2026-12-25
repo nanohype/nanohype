@@ -15,7 +15,7 @@ Templates span four engineering categories plus composable modules. Beyond engin
 
 | Template                                              | Description                                                                            | Tags                                 |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------ |
-| [agentic-loop](templates/agentic-loop/)               | Autonomous agent with tool registry, memory, provider abstraction, eval harness        | `typescript` `agent` `llm`           |
+| [agentic-loop](templates/agentic-loop/)               | Autonomous agent served over HTTP: tool registry, memory, evals, container image       | `typescript` `agent` `llm`           |
 | [rag-pipeline](templates/rag-pipeline/)               | TypeScript RAG pipeline with chunking, embedding, vector store, retrieval, generation  | `typescript` `rag` `embeddings`      |
 | [mcp-server-ts](templates/mcp-server-ts/)             | TypeScript MCP server with tool/resource registration and Zod validation               | `mcp` `typescript` `tools`           |
 | [mcp-server-python](templates/mcp-server-python/)     | Python MCP server with tool/resource registration                                      | `mcp` `python` `tools`               |
