@@ -7,9 +7,9 @@ by the LLM -- they provide context that can be attached to the
 conversation.
 
 Usage:
-    from mcp.server.fastmcp import FastMCP
+    from mcp.server.mcpserver import MCPServer
 
-    def register_my_resource(server: FastMCP) -> None:
+    def register_my_resource(server: MCPServer) -> None:
         @server.resource("config://settings")
         def get_settings() -> str:
             return '{"theme": "dark"}'
@@ -18,11 +18,11 @@ Usage:
 from collections.abc import Callable
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 
 def register_resource(
-    server: FastMCP,
+    server: MCPServer,
     uri: str,
     *,
     name: str | None = None,
@@ -35,7 +35,7 @@ def register_resource(
     provides a consistent registration pattern.
 
     Args:
-        server: The FastMCP server to register the resource on.
+        server: The MCPServer to register the resource on.
         uri: Resource URI or URI template.
         name: Optional display name for client UIs.
         description: Human-readable description of the resource.

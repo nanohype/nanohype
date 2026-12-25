@@ -1,7 +1,7 @@
 """Tests for individual tool execution and validation."""
 
 import pytest
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 from src.tools.example import Enthusiasm, GreetInput, format_greeting, register_example_tool
 
@@ -58,36 +58,32 @@ class TestGreetToolExecution:
     """Test the greet tool through the MCP server."""
 
     @pytest.fixture
-    def tool_server(self) -> FastMCP:
-        server = FastMCP(name="test-server")
+    def tool_server(self) -> MCPServer:
+        server = MCPServer(name="test-server")
         register_example_tool(server)
         return server
 
-    # FastMCP.call_tool returns (content_blocks, structured_result). Both halves
-    # are asserted: a client reading the text blocks and one reading the
-    # structured payload must agree, and checking only one would miss a tool
-    # that populates it and drops the other.
+    # MCPServer.call_tool returns one CallToolResult carrying the content blocks
+    # and the structured payload. Both are asserted: a client reading the text
+    # blocks and one reading the structured payload must agree, and checking
+    # only one would miss a tool that populates it and drops the other.
 
     @pytest.mark.asyncio
-    async def test_default_enthusiasm(self, tool_server: FastMCP) -> None:
-        content, structured = await tool_server.call_tool("greet", {"name": "Alice"})
-        assert len(content) > 0
-        assert "Alice" in content[0].text
-        assert structured["result"] == content[0].text
+    async def test_default_enthusiasm(self, tool_server: MCPServer) -> None:
+        result = await tool_server.call_tool("greet", {"name": "Alice"})
+        assert len(result.content) > 0
+        assert "Alice" in result.content[0].text
+        assert result.structured_content["result"] == result.content[0].text
 
     @pytest.mark.asyncio
-    async def test_low_enthusiasm(self, tool_server: FastMCP) -> None:
-        content, structured = await tool_server.call_tool(
-            "greet", {"name": "Bob", "enthusiasm": "low"}
-        )
-        assert content[0].text == "Hello, Bob."
-        assert structured["result"] == "Hello, Bob."
+    async def test_low_enthusiasm(self, tool_server: MCPServer) -> None:
+        result = await tool_server.call_tool("greet", {"name": "Bob", "enthusiasm": "low"})
+        assert result.content[0].text == "Hello, Bob."
+        assert result.structured_content["result"] == "Hello, Bob."
 
     @pytest.mark.asyncio
-    async def test_high_enthusiasm(self, tool_server: FastMCP) -> None:
-        content, structured = await tool_server.call_tool(
-            "greet", {"name": "Carol", "enthusiasm": "high"}
-        )
-        assert "HELLO" in content[0].text
-        assert "Carol" in content[0].text
-        assert structured["result"] == content[0].text
+    async def test_high_enthusiasm(self, tool_server: MCPServer) -> None:
+        result = await tool_server.call_tool("greet", {"name": "Carol", "enthusiasm": "high"})
+        assert "HELLO" in result.content[0].text
+        assert "Carol" in result.content[0].text
+        assert result.structured_content["result"] == result.content[0].text

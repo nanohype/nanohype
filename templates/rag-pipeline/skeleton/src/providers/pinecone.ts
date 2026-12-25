@@ -87,7 +87,9 @@ class PineconeVectorStore implements VectorStoreProvider {
   }
 
   async delete(ids: string[]): Promise<void> {
-    await this.cb.execute(() => this.index.namespace(this.namespace).deleteMany(ids));
+    // The SDK rejects an empty id list, which has nothing to delete.
+    if (!ids.length) return;
+    await this.cb.execute(() => this.index.namespace(this.namespace).deleteMany({ ids }));
   }
 }
 

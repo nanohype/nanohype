@@ -17,16 +17,16 @@ and register it in src/server.py.
 
 import json
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 from ..config import Config
 
 
-def register_example_resource(server: FastMCP, config: Config) -> None:
+def register_example_resource(server: MCPServer, config: Config) -> None:
     """Register the server-info example resource.
 
     Args:
-        server: The FastMCP server instance to register on.
+        server: The MCPServer instance to register on.
         config: Application configuration for server metadata.
     """
 

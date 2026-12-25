@@ -11,9 +11,9 @@ To add your own tool, copy this file, change the model/handler,
 and register it in src/server.py.
 """
 
-from enum import Enum
+from enum import StrEnum
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from pydantic import BaseModel, Field
 
 from ..logger import get_logger
@@ -21,7 +21,7 @@ from ..logger import get_logger
 logger = get_logger("tools.greet")
 
 
-class Enthusiasm(str, Enum):
+class Enthusiasm(StrEnum):
     """How enthusiastic the greeting should be."""
 
     LOW = "low"
@@ -54,11 +54,11 @@ def format_greeting(name: str, enthusiasm: Enthusiasm) -> str:
             return f"HELLO, {name}!!! SO GREAT to have you here at __PROJECT_NAME__!!!"
 
 
-def register_example_tool(server: FastMCP) -> None:
+def register_example_tool(server: MCPServer) -> None:
     """Register the greet example tool with the MCP server.
 
     Args:
-        server: The FastMCP server instance to register on.
+        server: The MCPServer instance to register on.
     """
 
     @server.tool(

@@ -712,7 +712,6 @@ describe("the third-party surface behind the exclusions", () => {
     "@opentelemetry/sdk-node",
     "@opentelemetry/sdk-trace",
     "@opentelemetry/semantic-conventions",
-    "@pinecone-database/pinecone",
     "@qdrant/js-client-rest",
     "@slack/bolt",
     "better-sqlite3",

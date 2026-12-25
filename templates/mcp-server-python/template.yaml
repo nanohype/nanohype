@@ -3,8 +3,8 @@ apiVersion: nanohype/v1
 name: mcp-server-python
 displayName: 'MCP Server (Python)'
 description: >
-  Scaffolds a Model Context Protocol server in Python using the official
-  mcp SDK and FastMCP. Produces a working server with example tools and
+  Scaffolds a Model Context Protocol server in Python using the MCPServer
+  class of the official mcp SDK. Produces a working server with example tools and
   resources, configurable for stdio or streamable-http transport. Uses
   Pydantic for input validation and structlog for structured logging.
 version: '0.1.0'
@@ -62,7 +62,7 @@ composition:
 
 prerequisites:
   - name: python
-    version: '>=3.10'
+    version: '>=3.11'
     purpose: 'Python runtime for the MCP server'
     optional: false
   - name: pip

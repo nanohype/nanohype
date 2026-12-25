@@ -98,6 +98,8 @@ conditionals:
     when: IncludeTests
   - path: 'src/providers/__tests__/bedrock-request.test.ts'
     when: IncludeTests
+  - path: 'src/providers/__tests__/pinecone-request.test.ts'
+    when: IncludeTests
 
 hooks:
   post:

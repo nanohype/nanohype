@@ -6,13 +6,14 @@ build-backend = "hatchling.build"
 name = "__PROJECT_NAME__"
 version = "0.1.0"
 description = "__DESCRIPTION__"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
-    # Upper-bounded deliberately: mcp 2.0 removed mcp.server.fastmcp, which
-    # this skeleton is built on, so an unbounded floor resolves to a release
-    # the code cannot import. Within one major of current stable, so no @pin
-    # annotation is owed under standards/version-currency.json.
-    "mcp>=2.3.0,<2.4.0",
+    # Upper-bounded deliberately: this skeleton is built on
+    # mcp.server.mcpserver, and the SDK changes server behaviour in minor
+    # releases, so an unbounded floor resolves to a release the code was never
+    # run against. Within one major of current stable, so no @pin annotation is
+    # owed under standards/version-currency.json.
+    "mcp>=2.4.0,<2.5.0",
     "pydantic>=2.11.0",
     "pydantic-settings>=2.8.0",
     "fastapi>=0.115.0",
@@ -32,9 +33,14 @@ dev = [
 [project.scripts]
 __PROJECT_NAME__ = "src.main:main"
 
+[tool.hatch.build.targets.wheel]
+# The code lives in src/, not in a directory named after the project, so
+# hatchling finds nothing to package on its own and the install fails.
+packages = ["src"]
+
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP"]
@@ -62,13 +68,13 @@ omit = [
 
 [tool.mypy]
 # language-toolchain.json names `mypy src` as the Python typecheck step.
-python_version = "3.10"
+python_version = "3.11"
 strict = true
 warn_unreachable = true
 files = ["src"]
 
 [[tool.mypy.overrides]]
-# The MCP SDK ships types, but its FastMCP decorators are untyped enough that
+# The MCP SDK ships types, but its MCPServer decorators are untyped enough that
 # strict mode cannot follow a decorated tool's signature.
 module = "mcp.*"
 ignore_missing_imports = true

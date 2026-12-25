@@ -1,17 +1,17 @@
 """Tool registry helpers.
 
 Provides a decorator-based pattern for defining MCP tools with
-Pydantic input validation. Tools are registered on a FastMCP server
+Pydantic input validation. Tools are registered on an MCPServer
 instance, keeping all mutable state instance-scoped.
 
 Usage:
-    from mcp.server.fastmcp import FastMCP
+    from mcp.server.mcpserver import MCPServer
     from pydantic import BaseModel
 
     class MyInput(BaseModel):
         name: str
 
-    def register_my_tool(server: FastMCP) -> None:
+    def register_my_tool(server: MCPServer) -> None:
         @server.tool(name="my-tool", description="Does something useful")
         def my_tool(name: str) -> str:
             return f"Hello, {name}"
@@ -20,11 +20,11 @@ Usage:
 from collections.abc import Callable
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 
 def register_tool(
-    server: FastMCP,
+    server: MCPServer,
     *,
     name: str,
     description: str,
@@ -36,7 +36,7 @@ def register_tool(
     define tools with explicit name and description parameters.
 
     Args:
-        server: The FastMCP server to register the tool on.
+        server: The MCPServer to register the tool on.
         name: Tool name visible to MCP clients.
         description: Human-readable description for LLM tool selection.
 
