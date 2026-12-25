@@ -15,7 +15,7 @@ Templates span four engineering categories plus composable modules. Beyond engin
 
 | Template                                              | Description                                                                            | Tags                                 |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------ |
-| [agentic-loop](templates/agentic-loop/)               | Autonomous agent with tool registry, memory, provider abstraction, eval harness        | `typescript` `agent` `llm`           |
+| [agentic-loop](templates/agentic-loop/)               | Autonomous agent served over HTTP: tool registry, memory, evals, container image       | `typescript` `agent` `llm`           |
 | [rag-pipeline](templates/rag-pipeline/)               | TypeScript RAG pipeline with chunking, embedding, vector store, retrieval, generation  | `typescript` `rag` `embeddings`      |
 | [mcp-server-ts](templates/mcp-server-ts/)             | TypeScript MCP server with tool/resource registration and Zod validation               | `mcp` `typescript` `tools`           |
 | [mcp-server-python](templates/mcp-server-python/)     | Python MCP server with tool/resource registration                                      | `mcp` `python` `tools`               |
@@ -34,7 +34,7 @@ Templates span four engineering categories plus composable modules. Beyond engin
 | Template                                              | Description                                                                                              | Tags                              |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------- |
 | [go-cli](templates/go-cli/)                           | Cobra CLI with Viper config, slog logging, GoReleaser release workflow                                   | `go` `cli` `cobra`                |
-| [ts-service](templates/ts-service/)                   | Hono HTTP service with database drivers, JWT auth, and OpenTelemetry                                     | `typescript` `hono` `api`         |
+| [ts-service](templates/ts-service/)                   | Hono HTTP service with Zod validation, OpenTelemetry, health probes, load test, and container image      | `typescript` `hono` `api`         |
 | [go-service](templates/go-service/)                   | Go HTTP service with chi router, repository pattern, and OpenTelemetry                                   | `go` `chi` `api`                  |
 | [chrome-ext](templates/chrome-ext/)                   | Chrome extension (Manifest V3) with React sidepanel for AI interactions                                  | `chrome-extension` `react` `vite` |
 | [vscode-ext](templates/vscode-ext/)                   | VS Code extension with optional React webview and AI provider integration                                | `vscode` `extension` `typescript` |
@@ -50,7 +50,7 @@ Templates span four engineering categories plus composable modules. Beyond engin
 
 | Template                                        | Description                                                                                | Tags                                          |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| [infra-druid](templates/infra-druid/)           | Apache Druid cluster with ingestion and query configuration                                | `druid` `analytics` `infrastructure`          |
+| [infra-druid](templates/infra-druid/)           | Helm chart that runs Apache Druid: fast queries over event data, with sign-in and TLS      | `druid` `analytics` `infrastructure`          |
 | [k8s-deploy](templates/k8s-deploy/)             | Kubernetes manifests and Helm chart with Ingress, HPA, and CI/CD                           | `kubernetes` `helm` `deployment`              |
 | [istio-policy](templates/istio-policy/)         | Istio policy bundle — AuthorizationPolicy, RequestAuthentication, JWT issuer + JWKs wiring | `istio` `service-mesh` `auth`                 |
 | [monorepo](templates/monorepo/)                 | Turborepo/pnpm workspace with shared packages and CI                                       | `monorepo` `turborepo` `pnpm`                 |

@@ -5,8 +5,8 @@ Two modes, in priority order:
   1. `prometheusRule.groups` set → emitted verbatim (full manual control).
   2. otherwise (the default)     → SLI recording rules over the burn-rate windows
      + multi-window multi-burn-rate error-budget alerts (2 page, 2 ticket), keyed
-     on the app's metric prefix (service.name with dashes → underscores per the
-     OTLP→Prometheus convention).
+     on the app's metric prefix: `slo.metricPrefix`, or the chart name with
+     dashes → underscores when it is unset (the OTLP→Prometheus convention).
 
 The availability SLI defaults to `1 - errors/requests`. Override the objective via
 `slo.objective`; supply latency or custom-shaped SLOs via `prometheusRule.groups`.
@@ -17,7 +17,7 @@ Usage (consumer templates/prometheusrule.yaml):
 {{- define "tenant-chart-base.prometheusrule" -}}
 {{- if .Values.prometheusRule.enabled }}
 {{- $name := include "tenant-chart-base.name" . }}
-{{- $metric := $name | replace "-" "_" }}
+{{- $metric := default ($name | replace "-" "_") .Values.slo.metricPrefix }}
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:

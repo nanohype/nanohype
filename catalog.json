@@ -2,7 +2,7 @@
   "$schema": "./schemas/catalog.schema.json",
   "kind": "nanohype/catalog",
   "version": "1",
-  "generated_at": "2026-12-25T04:11:36.000Z",
+  "generated_at": "2026-12-25T21:44:39.000Z",
   "templates": [
     {
       "name": "a2a-agent",
@@ -88,7 +88,7 @@
     {
       "name": "agentic-loop",
       "displayName": "Agentic Loop",
-      "description": "Scaffolds a TypeScript agentic loop that sends messages to an LLM, detects tool-call requests in the response, executes them via a typed tool registry, appends results, and repeats until the model stops calling tools or an iteration limit is reached. Calls the Platform's ModelGateway with tool use and holds no model credential. Includes an optional conversation memory subsystem with token-aware truncation, and an optional eval harness for assertion-based testing against fixture files.",
+      "description": "Scaffolds a TypeScript agentic loop that sends messages to an LLM, detects tool-call requests in the response, executes them via a typed tool registry, appends results fenced as untrusted data, and repeats until the model stops calling tools or an iteration limit is reached. Calls the Platform's ModelGateway with tool use and holds no model credential. Runs as an HTTP service with health probes and telemetry, and from the terminal. Includes an optional conversation memory subsystem with token-aware truncation, an optional eval suite of golden and adversarial cases, and an optional container image build.",
       "version": "0.1.0",
       "category": "ai-systems",
       "persona": [
@@ -677,7 +677,7 @@
     {
       "name": "infra-druid",
       "displayName": "Apache Druid OLAP Cluster",
-      "description": "Scaffolds an Apache Druid OLAP cluster as a Helm chart for Kubernetes. Includes all six Druid services (router, broker, coordinator, overlord, historical, task) as StatefulSets with per-component runtime properties, JVM tuning, and resource limits. Uses Kubernetes-native service discovery (no ZooKeeper), configurable metadata storage and deep storage backends, optional cert-manager TLS certificates, and optional Prometheus metrics emitter.",
+      "description": "Scaffolds a Helm chart that runs Apache Druid, a database for fast queries over large amounts of event data, on Kubernetes. Router, broker, coordinator, overlord and historical run as StatefulSets, and every ingestion task gets a pod of its own. PostgreSQL holds the metadata and S3 the data; the processes find each other through the Kubernetes API, so there is no ZooKeeper. Callers sign in; TLS (with cert-manager) and Prometheus metrics are a switch each.",
       "version": "0.1.0",
       "category": "infrastructure",
       "persona": [
@@ -719,7 +719,7 @@
     {
       "name": "k8s-app-tenant",
       "displayName": "K8s App as Platform Tenant",
-      "description": "Primary scaffolding for a nanohype-org k8s-native application. Produces a Helm chart with per-environment values, an ArgoCD ApplicationSet entry ready to register against nanohype/eks-gitops, and a Platform CR (platform.nanohype.dev/v1alpha1) plus its required BudgetPolicy (governance.nanohype.dev/v1alpha1) declaring the tenant boundary for the eks-agent-platform operator to reconcile, with a ModelGateway (agents.nanohype.dev/v1alpha1) the app reaches a model through, so the chart carries no model credential. Use this for every k8s-native deliverable unless an explicit escape hatch (aws-lambda, fly, vercel, cloudflare) is justified.",
+      "description": "Primary scaffolding for a nanohype-org k8s-native application. Produces a Helm chart with per-environment values, an ArgoCD ApplicationSet that delivers it from the app's own repository, and a Platform CR (platform.nanohype.dev/v1alpha1) plus its required BudgetPolicy (governance.nanohype.dev/v1alpha1) declaring the tenant boundary for the eks-agent-platform operator to reconcile, with a ModelGateway (agents.nanohype.dev/v1alpha1) the app reaches a model through, so the chart carries no model credential. Use this for every k8s-native deliverable unless an explicit escape hatch (aws-lambda, fly, vercel, cloudflare) is justified.",
       "version": "0.1.0",
       "category": "infrastructure",
       "persona": [
@@ -1674,7 +1674,7 @@
     {
       "name": "tenant-chart-base",
       "displayName": "Tenant Chart Base (Helm library)",
-      "description": "A Helm library chart (type: library) that defines the named templates every nanohype Platform-tenant chart shares — the ServiceAccount (inert by default: pods run as the operator's tenant-runtime ServiceAccount, which EKS Pod Identity binds to the Platform's IAM role), NetworkPolicy (values-driven ingress and egress), PrometheusRule, ServiceMonitor, GrafanaDashboard CR, and the name/label/selector helpers. Consumer charts vendor it under chart/charts/tenant-chart-base, declare it as a file:// dependency, and replace their copy-pasted templates with one-line `{{ include \"tenant-chart-base.*\" . }}` wrappers. The named templates run in the consumer's context, so `.Chart`, `.Values`, and `.Release` resolve to the consuming app. Workload topology (Deployments, CronJobs, Services) and the per-tenant ExternalSecret stay in the consumer — those are the legitimate per-app divergences. The catalog's first library chart.",
+      "description": "A Helm library chart (type: library) that defines the named templates every nanohype Platform-tenant chart shares — the ServiceAccount (inert by default: pods run as the operator's tenant-runtime ServiceAccount, which EKS Pod Identity binds to the Platform's IAM role), NetworkPolicy (values-driven ingress; the operator owns every egress rule), PrometheusRule, ServiceMonitor, GrafanaDashboard CR, and the name/label/selector helpers. Consumer charts vendor it under chart/charts/tenant-chart-base, declare it as a file:// dependency, and replace their copy-pasted templates with one-line `{{ include \"tenant-chart-base.*\" . }}` wrappers. The named templates run in the consumer's context, so `.Chart`, `.Values`, and `.Release` resolve to the consuming app. Workload topology (Deployments, CronJobs, Services) stays in the consumer — that is the legitimate per-app divergence. The catalog's first library chart.",
       "version": "0.1.0",
       "category": "infrastructure",
       "persona": [

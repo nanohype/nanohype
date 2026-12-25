@@ -726,6 +726,9 @@ describe("the third-party surface behind the exclusions", () => {
     "express",
     "fs",
     "hono",
+    // Registers the module hooks OpenTelemetry wraps instrumented packages
+    // with. It sees imports, never a request.
+    "import-in-the-middle",
     "ioredis",
     "js-tiktoken",
     "memjs",

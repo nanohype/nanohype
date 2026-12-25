@@ -30,7 +30,7 @@ variables:
   - name: Tenant
     type: string
     placeholder: '__TENANT__'
-    description: 'Owning team: the tenants-<team> namespace the Platform, BudgetPolicy and ModelGateway CRs are applied in, the Platform''s spec.tenant, and the team label on the tenant chart''s resources and telemetry'
+    description: 'Owning team: the Platform''s spec.tenant, and the team label on the tenant chart''s resources and telemetry'
     default: '${ProjectName}'
     validation:
       pattern: '^[a-z][a-z0-9-]*$'
@@ -72,6 +72,7 @@ templates:
       PlatformName: '${ProjectName}'
       LlmProvider: '${LlmProvider}'
       IncludeMemory: true
+      IncludeDocker: false
 
   - template: agentic-loop
     path: packages/agents/writer
@@ -80,6 +81,7 @@ templates:
       PlatformName: '${ProjectName}'
       LlmProvider: '${LlmProvider}'
       IncludeMemory: true
+      IncludeDocker: false
 
   - template: eval-harness
     path: packages/evals
@@ -109,3 +111,4 @@ templates:
       AppMetric: '${AppMetric}'
       Tenant: '${Tenant}'
       Image: '${Image}'
+      ChartPath: infra/chart

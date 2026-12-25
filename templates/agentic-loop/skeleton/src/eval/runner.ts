@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { registry } from "../tools/index.js";
 import type { AssertionResult } from "./assertions.js";
 import {
   completedWithinIterations,
@@ -7,6 +8,7 @@ import {
   toolWasCalled,
 } from "./assertions.js";
 import { coversBothKinds, EmptyCorpusError, type EvalCase, loadCases } from "./cases.js";
+import { readNoteTool } from "./notes.js";
 
 interface TestResult {
   fixture: string;
@@ -91,6 +93,8 @@ async function main(): Promise<void> {
     );
     process.exit(1);
   }
+
+  registry.register(readNoteTool);
 
   console.log(`Running ${fixtures.length} case(s)...\n`);
 
