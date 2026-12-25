@@ -8,14 +8,13 @@ The AI-workload composite scaffolding for nanohype-org apps. Produces an `AgentF
 - **`agentfleet.yaml`** — `AgentFleet` (`agents.nanohype.dev/v1alpha1`) declaring one or more agents, each an image bound to a gateway route via `modelRoute`, which the operator runs as a Deployment behind a KEDA `ScaledObject`
 - **`README.md`** documenting the apply order (Platform first, then ModelGateway, then AgentFleet) and the OTel attributes the AI workload emits
 
-Both CRs derive their namespace, ownership, and identity from the Platform via `spec.platformRef` — neither carries a tenant or identity of its own.
+Both CRs live beside the Platform in `eks-agent-platform`, the operator's own namespace, and derive their ownership, identity and the namespace the agents run in from it via `spec.platformRef` — neither carries a tenant or identity of its own.
 
 ## Variables
 
 | Variable      | Type   | Default                       | Description                                                                                                                       |
 | ------------- | ------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `FleetName`   | string | (required)                    | AgentFleet CR name + label selector                                                                                               |
-| `Tenant`      | string | (required)                    | Owning team — sets the `tenants-<team>` namespace, matching the Platform                                                          |
 | `AppName`     | string | (required)                    | Companion Platform tenant name (matches `k8s-app-tenant`'s `AppName`); used as `spec.platformRef.name`                            |
 | `ModelFamily` | string | `anthropic`                   | Bedrock model family for the gateway route — `anthropic`, `meta`, `mistral`, `cohere`, `amazon-titan`, `amazon-nova`, `stability` |
 | `ModelId`     | string | `us.anthropic.claude-sonnet-5` | Bedrock model ID (or inference-profile ID) for the gateway route                                                                  |

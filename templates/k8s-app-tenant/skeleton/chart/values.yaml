@@ -7,10 +7,17 @@ image:
 
 replicaCount: 2
 
+# targetPort is the port the container listens on. The Deployment hands it to the
+# app as PORT, so an app that reads PORT follows it.
 service:
   type: ClusterIP
   port: __PORT__
   targetPort: __PORT__
+
+# Settings the app reads from its environment, as NAME: "value". No secret
+# belongs here: a chart value is committed in plain text (see "Secrets" in
+# README.md).
+env: {}
 
 serviceAccount:
   # The eks-agent-platform operator creates and owns the `tenant-runtime`
@@ -46,10 +53,12 @@ containerSecurityContext:
     drop:
       - ALL
 
+# The paths the catalog's services answer: /health while the process is up,
+# /readyz while it can take traffic.
 probes:
   liveness:
     httpGet:
-      path: /healthz
+      path: /health
       port: __PORT__
     initialDelaySeconds: 10
     periodSeconds: 30
@@ -60,9 +69,13 @@ probes:
     initialDelaySeconds: 5
     periodSeconds: 10
 
-# Default-deny + ingress/egress allow-lists. Add entries per the app's actual needs.
-# (Ingress varies by workload topology — single-pod vs api+web vs webhook+processor —
+# The incoming traffic this app serves, on top of the operator's default-deny.
+# (It varies by workload topology — single-pod vs api+web vs webhook+processor —
 # so the base chart takes it from here rather than hardcoding it.)
+#
+# There is no egress list. The eks-agent-platform operator writes every outgoing
+# rule of the namespace from platform.yaml, and the cluster refuses a chart that
+# ships one. See "What the pod can reach" in README.md.
 networkPolicy:
   enabled: true
   ingress:
@@ -88,64 +101,11 @@ networkPolicy:
       ports:
         - protocol: TCP
           port: __PORT__
-  egress:
-    # DNS to kube-system CoreDNS
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-        - podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - protocol: UDP
-          port: 53
-    # The Platform's ModelGateway: the Envoy AI Gateway proxy the operator runs
-    # in this namespace, on its 8080 listener. Model calls go here; the gateway
-    # holds the Bedrock role, so the app holds no model credential.
-    - to:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: envoy
-              app.kubernetes.io/component: proxy
-              app.kubernetes.io/managed-by: envoy-gateway
-      ports:
-        - protocol: TCP
-          port: 8080
-    # No rule on 443. The operator's egress policy gives application pods
-    # outbound TLS only to the hostnames of their declared datastores, which
-    # keeps the gateway the pod's only route to Bedrock. NetworkPolicies are
-    # additive, so a CIDR rule on 443 here would open a second one: Bedrock
-    # answers on 443, and the pod's Pod Identity role can call it directly,
-    # past the gateway's guardrail and rate limit. An app that calls a
-    # third-party API names that API by hostname in a CiliumNetworkPolicy
-    # toFQDNs rule, which admits it and still excludes Bedrock.
-    # OTLP export to the cluster's OpenTelemetry Collector gateway
-    # (telemetry.monitoring.svc:4318). Required whenever otel.enabled renders
-    # OTEL_EXPORTER_OTLP_ENDPOINT; a gRPC tenant (otel.protocol grpc) adds 4317.
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-      ports:
-        - protocol: TCP
-          port: 4318
-
-# Secret material via External Secrets Operator (the eks-gitops external-secrets
-# addon provisions the `aws-secrets-manager` ClusterSecretStore). Off by default —
-# enable once the app has secrets at <app>/<env>/app-secrets in AWS Secrets
-# Manager. The ExternalSecret extracts every property into a k8s Secret the
-# Deployment mounts via envFrom. Never put secret values in chart values.
-externalSecret:
-  enabled: false
-  secretStore: aws-secrets-manager
-  refreshInterval: 1h
-  remoteRefSecret: __APP_NAME__/development/app-secrets   # override per-env in values-{env}.yaml
 
 # PrometheusRule (kube-prometheus-stack → Mimir). Per the observability-slo
 # standard it renders SLI recording rules + multi-window multi-burn-rate
-# error-budget alerts keyed on `__APP_NAME___requests_total` /
-# `__APP_NAME___errors_total`. Supply latency or custom-shaped SLOs via `groups`
+# error-budget alerts keyed on `<slo.metricPrefix>_requests_total` /
+# `<slo.metricPrefix>_errors_total`. Supply latency or custom-shaped SLOs via `groups`
 # (set it to a non-empty list and it is emitted verbatim instead of the SLO default).
 #
 # Off by default: a PrometheusRule is inert without a Prometheus Operator to
@@ -163,8 +123,10 @@ prometheusRule:
 # SLO / error-budget config (observability-slo standard). Drives the burn-rate
 # alerts in the PrometheusRule. The default availability SLI is
 # `1 - errors_total/requests_total`; override the ratio with `errorRatioQuery` if
-# the app's good/valid events are shaped differently.
+# the app's good/valid events are shaped differently. metricPrefix is the prefix
+# the app emits those series under, the one the dashboard's panels read.
 slo:
+  metricPrefix: __APP_METRIC__
   objective: 0.999        # 99.9% availability over 30d
   errorRatioQuery: ""     # optional PromQL override of the error-ratio (per-window [$window] interpolated by the app)
 
@@ -173,6 +135,11 @@ slo:
 # dashboards use). On by default — the SRE-grade board lives in
 # chart/dashboards/__APP_NAME__.json (golden-signal rows + SLO/error-budget row),
 # self-contained so it renders against AMP with no recording-rule ruler.
+#
+# The kind exists only where the grafana-operator runs: clusters on the `full`
+# observability tier, and kx with its observability slice. The ApplicationSet in
+# gitops/ sets `enabled` from the cluster's tier; installing by hand on any other
+# cluster takes `--set grafanaDashboard.enabled=false`.
 grafanaDashboard:
   enabled: true
   instanceSelector:
@@ -208,7 +175,9 @@ modelGateway:
   embeddingRoute: embeddings
 
 # OTel resource attrs propagate through traces/logs/metrics. The cluster-level
-# OTel Collector tags downstream exporters using these.
+# OTel Collector tags downstream exporters using these. The Deployment hands them
+# to the SDK as OTEL_RESOURCE_ATTRIBUTES, with the chart's name as
+# OTEL_SERVICE_NAME. `enabled: false` renders none of the OTEL_* variables.
 otel:
   enabled: true
   # The cluster's OpenTelemetry Collector gateway, addressed by its stable,

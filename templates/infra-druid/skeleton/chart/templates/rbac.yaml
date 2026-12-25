@@ -1,0 +1,101 @@
+# What the Druid processes may ask of the Kubernetes API, by account:
+#
+#   <release>               router, broker, historical and task pods: discovery
+#   <release>-coordinator   discovery, leader election
+#   <release>-overlord      discovery, leader election, starting task pods
+#
+# Starting pods is the strongest of the three, since a pod can run under any
+# account of its namespace. Give Druid a namespace of its own.
+{{- $name := include "__PROJECT_NAME__.fullname" . }}
+{{- $leaders := list (printf "%s-leaderelection-coordinator" $name) (printf "%s-leaderelection-overlord" $name) }}
+{{- $accounts := dict
+      $name (list "discovery")
+      (printf "%s-coordinator" $name) (list "discovery" "leader-election")
+      (printf "%s-overlord" $name) (list "discovery" "leader-election" "task-runner") }}
+# A process announces itself with labels and annotations on its own pod and
+# finds the others by listing the pods. RBAC cannot narrow the patch to the
+# caller's own pod.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}-discovery
+  labels:
+    {{- include "__PROJECT_NAME__.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list", "patch", "watch"]
+  # The router looks up who leads before it passes a call on.
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: {{ toJson $leaders }}
+    verbs: ["get"]
+---
+# Coordinators agree on a leader through a lock in a ConfigMap, and overlords
+# through another. RBAC cannot narrow "create" to a name.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}-leader-election
+  labels:
+    {{- include "__PROJECT_NAME__.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: {{ toJson $leaders }}
+    verbs: ["get", "update"]
+---
+# The overlord runs every ingestion task as a Job, watches its pod, reads its
+# log, and removes the Job when the task is done.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}-task-runner
+  labels:
+    {{- include "__PROJECT_NAME__.labels" . | nindent 4 }}
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "delete", "get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["list"]
+{{- range $account, $roles := $accounts }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $account }}
+  labels:
+    {{- include "__PROJECT_NAME__.labels" $ | nindent 4 }}
+  {{- with $.Values.serviceAccount.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- range $role := $roles }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $account }}-{{ $role }}
+  labels:
+    {{- include "__PROJECT_NAME__.labels" $ | nindent 4 }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $account }}
+    namespace: {{ $.Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}-{{ $role }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,119 @@
+# The five long-running services, one StatefulSet each. They differ in their
+# settings (configmap.yaml), their account (rbac.yaml) and what each needs on
+# top: the overlord the template for task pods, the historical a volume.
+{{- range $component := list "router" "broker" "coordinator" "overlord" "historical" }}
+{{- $values := index $.Values $component }}
+{{- $name := include "__PROJECT_NAME__.componentName" (list $component $) }}
+{{- $scheme := ternary "HTTPS" "HTTP" $.Values.tls.enabled }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "__PROJECT_NAME__.componentLabels" (list $component $) | nindent 4 }}
+spec:
+  serviceName: {{ $name }}
+  replicas: {{ $values.replicas }}
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      {{- include "__PROJECT_NAME__.componentSelectorLabels" (list $component $) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "__PROJECT_NAME__.componentSelectorLabels" (list $component $) | nindent 8 }}
+      annotations:
+        # A process reads its settings when it starts, so a change of them has
+        # to replace the pod.
+        checksum/config: {{ printf "%s\n%s\n%s\n%s" (include "__PROJECT_NAME__.commonProperties" $) (include "__PROJECT_NAME__.log4j" $) (include "__PROJECT_NAME__.componentProperties" (list $component $)) $values.jvm | sha256sum }}
+        {{- include "__PROJECT_NAME__.scrapeAnnotations" $ | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "__PROJECT_NAME__.serviceAccountName" (list $component $) }}
+      {{- include "__PROJECT_NAME__.podSpec" $ | nindent 6 }}
+      # On SIGTERM a process gives running queries 30 seconds.
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: {{ $component }}
+          {{- include "__PROJECT_NAME__.container" $ | nindent 10 }}
+          args: [{{ $component | quote }}]
+          ports:
+            - name: http
+              containerPort: {{ $values.port }}
+            {{- if $.Values.metrics.enabled }}
+            - name: prometheus
+              containerPort: 9000
+            {{- end }}
+          # Druid answers these paths without a login. A broker is ready once it
+          # knows which process holds which data, a historical once it has
+          # loaded what is on its volume.
+          startupProbe:
+            httpGet:
+              path: /status/health
+              port: http
+              scheme: {{ $scheme }}
+            periodSeconds: 5
+            failureThreshold: 120
+          livenessProbe:
+            httpGet:
+              path: /status/health
+              port: http
+              scheme: {{ $scheme }}
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 4
+          readinessProbe:
+            httpGet:
+              path: {{ has $component (list "broker" "historical") | ternary (printf "/druid/%s/v1/readiness" $component) "/status/health" }}
+              port: http
+              scheme: {{ $scheme }}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml $values.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "__PROJECT_NAME__.volumeMounts" (list (include "__PROJECT_NAME__.confDir" $component) $) | nindent 12 }}
+            {{- if eq $component "overlord" }}
+            - name: task
+              mountPath: /opt/druid/task
+              readOnly: true
+            {{- else if eq $component "historical" }}
+            - name: segment-cache
+              mountPath: /var/druid/segment-cache
+            {{- end }}
+      volumes:
+        {{- include "__PROJECT_NAME__.volumes" (list (printf "%s-conf" $name) $) | nindent 8 }}
+        {{- if eq $component "overlord" }}
+        - name: task
+          configMap:
+            name: {{ include "__PROJECT_NAME__.fullname" $ }}-task-template
+        {{- end }}
+  {{- if eq $component "historical" }}
+  volumeClaimTemplates:
+    - metadata:
+        name: segment-cache
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- with $values.storage.className }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $values.storage.size }}
+  {{- end }}
+{{- if gt (int $values.replicas) 1 }}
+---
+# A node drain takes one of several pods at a time.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "__PROJECT_NAME__.componentLabels" (list $component $) | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "__PROJECT_NAME__.componentSelectorLabels" (list $component $) | nindent 6 }}
+{{- end }}
+{{- end }}

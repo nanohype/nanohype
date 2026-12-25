@@ -44,7 +44,7 @@ variables:
   - name: IncludeDocker
     type: bool
     placeholder: '__INCLUDE_DOCKER__'
-    description: 'Include Dockerfile and docker-compose.yml'
+    description: 'Include Dockerfile, docker-compose.yml and the workflow that publishes the image'
     prompt: 'Include Docker files?'
     default: true
 
@@ -52,6 +52,8 @@ conditionals:
   - path: 'Dockerfile'
     when: IncludeDocker
   - path: 'docker-compose.yml'
+    when: IncludeDocker
+  - path: '.github/workflows/release.yml'
     when: IncludeDocker
 
 hooks:
@@ -62,7 +64,7 @@ hooks:
       workdir: '.'
 
 composition:
-  pairsWith: [module-auth-ts, module-database-ts, k8s-deploy]
+  pairsWith: [k8s-app-tenant, module-auth-ts, module-database-ts, k8s-deploy]
   nestsInside: [monorepo]
 
 prerequisites:

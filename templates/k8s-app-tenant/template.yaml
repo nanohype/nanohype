@@ -4,8 +4,8 @@ name: k8s-app-tenant
 displayName: 'K8s App as Platform Tenant'
 description: >
   Primary scaffolding for a nanohype-org k8s-native application. Produces
-  a Helm chart with per-environment values, an ArgoCD ApplicationSet entry
-  ready to register against nanohype/eks-gitops, and a Platform CR
+  a Helm chart with per-environment values, an ArgoCD ApplicationSet that
+  delivers it from the app's own repository, and a Platform CR
   (platform.nanohype.dev/v1alpha1) plus its required BudgetPolicy
   (governance.nanohype.dev/v1alpha1) declaring the tenant boundary for the
   eks-agent-platform operator to reconcile, with a ModelGateway
@@ -33,7 +33,7 @@ variables:
   - name: AppMetric
     type: string
     placeholder: '__APP_METRIC__'
-    description: 'Metric-name prefix the Grafana dashboard''s RED and SLO panels read — the service name with dashes converted to underscores (e.g. competitive_intelligence). The app emits <prefix>_requests_total / _errors_total / _request_duration_seconds. Defaults to AppName, so single-word names need nothing; multi-word names must set the underscored form. The PrometheusRule derives the same prefix from the chart name.'
+    description: 'Metric-name prefix the Grafana dashboard''s RED and SLO panels read — the service name with dashes converted to underscores (e.g. competitive_intelligence). The app emits <prefix>_requests_total / _errors_total / _request_duration_seconds. Defaults to AppName, so single-word names need nothing; multi-word names must set the underscored form, and an app built on ts-service sets http, the prefix it emits. The PrometheusRule reads the same prefix.'
     prompt: 'Metric prefix (underscored)'
     default: '${AppName}'
     validation:
@@ -50,7 +50,7 @@ variables:
   - name: Tenant
     type: string
     placeholder: '__TENANT__'
-    description: 'Owning team: the tenants-<team> namespace the Platform, BudgetPolicy and ModelGateway CRs are applied in, the Platform''s spec.tenant, and the team label on the chart''s resources and telemetry.'
+    description: 'Owning team: the Platform''s spec.tenant, and the team label on the chart''s resources and telemetry.'
     prompt: 'Owning team'
     required: true
     validation:
@@ -91,10 +91,30 @@ variables:
     prompt: 'Container port'
     default: '8080'
 
+  - name: AppRepo
+    type: string
+    placeholder: '__APP_REPO__'
+    description: 'GitHub repository that holds this app and its chart. ArgoCD reads the chart from it, so it has to be one the Platform''s AppProject admits: the eks-agent-platform operator admits the repositories of one GitHub organization.'
+    prompt: 'App repo (org/repo)'
+    default: 'nanohype/${AppName}'
+    validation:
+      pattern: '^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$'
+      message: 'Must be org/repo (e.g., nanohype/my-app)'
+
+  - name: ChartPath
+    type: string
+    placeholder: '__CHART_PATH__'
+    description: 'Path of the chart inside AppRepo: chart when this template renders at the repository root, <dir>/chart when it renders into a directory.'
+    prompt: 'Chart path in the app repo'
+    default: 'chart'
+    validation:
+      pattern: '^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$'
+      message: 'Must be a relative path with no leading or trailing slash (e.g., infra/chart)'
+
   - name: GitopsRepo
     type: string
     placeholder: '__GITOPS_REPO__'
-    description: 'Target gitops repo for the ApplicationSet entry.'
+    description: 'GitOps repo the ApplicationSet file is copied into.'
     prompt: 'Gitops repo (org/repo)'
     default: 'nanohype/eks-gitops'
     validation:
@@ -129,10 +149,6 @@ prerequisites:
   - name: kubectl
     version: '>=1.28'
     purpose: 'Apply the Platform CR during initial tenant setup (before ArgoCD takes over via the ApplicationSet)'
-    optional: false
-  - name: kustomize
-    version: '>=5.0'
-    purpose: 'Build per-env overlays consumed by the ApplicationSet entry'
     optional: false
 
 hooks: {}

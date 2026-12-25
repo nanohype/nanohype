@@ -1,0 +1,69 @@
+# What an ingestion task runs as. The overlord fills the task into this pod
+# template and starts it as a Job.
+#
+# The port is not a choice: the overlord calls every task pod on 8091 with TLS
+# and on 8100 without.
+{{- $name := printf "%s-task" (include "__PROJECT_NAME__.fullname" .) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-conf
+  labels:
+    {{- include "__PROJECT_NAME__.componentLabels" (list "task" .) | nindent 4 }}
+data:
+  "jvm.config": |
+    {{- include "__PROJECT_NAME__.jvm" .Values.task.jvm | nindent 4 }}
+  "runtime.properties": |
+    druid.service=druid/peon
+    druid.{{ ternary "tlsPort=8091" "plaintextPort=8100" .Values.tls.enabled }}
+    # A Job's pod has no DNS name, so a task gives the others its address.
+    druid.host=${env:POD_IP}
+    druid.peon.mode=remote
+    # Without this a task takes its closed standard input for a dead parent
+    # process and stops.
+    druid.indexer.runner.type=k8s
+    druid.indexer.task.encapsulatedTask=true
+    druid.processing.tmpDir=/var/druid/processing
+    {{- .Values.task.runtime | trim | nindent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-template
+  labels:
+    {{- include "__PROJECT_NAME__.componentLabels" (list "task" .) | nindent 4 }}
+data:
+  "pod-template.yaml": |
+    apiVersion: v1
+    kind: PodTemplate
+    template:
+      metadata:
+        labels:
+          {{- include "__PROJECT_NAME__.componentSelectorLabels" (list "task" .) | nindent 10 }}
+        {{- with include "__PROJECT_NAME__.scrapeAnnotations" . }}
+        annotations:
+          {{- . | nindent 10 }}
+        {{- end }}
+      spec:
+        serviceAccountName: {{ include "__PROJECT_NAME__.serviceAccountName" (list "task" .) }}
+        {{- include "__PROJECT_NAME__.podSpec" . | nindent 8 }}
+        restartPolicy: Never
+        containers:
+          # Druid reads a task's log from the container named main, and from no
+          # other.
+          - name: main
+            {{- include "__PROJECT_NAME__.container" . | nindent 12 }}
+            command: ["/peon.sh"]
+            ports:
+              - name: http
+                containerPort: {{ ternary 8091 8100 .Values.tls.enabled }}
+              {{- if .Values.metrics.enabled }}
+              - name: prometheus
+                containerPort: 9000
+              {{- end }}
+            resources:
+              {{- toYaml .Values.task.resources | nindent 14 }}
+            volumeMounts:
+              {{- include "__PROJECT_NAME__.volumeMounts" (list (include "__PROJECT_NAME__.confDir" "task") .) | nindent 14 }}
+        volumes:
+          {{- include "__PROJECT_NAME__.volumes" (list (printf "%s-conf" $name) .) | nindent 10 }}

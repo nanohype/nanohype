@@ -1,11 +1,13 @@
+import { trace } from "@opentelemetry/api";
 import type { Context, Next } from "hono";
 import { maskHeaders } from "./mask.js";
 
 // ── Request Logger ───────────────────────────────────────────────────
 //
 // Emits a structured JSON log line for every request with consistent
-// fields: requestId, method, path, statusCode, durationMs. In
-// development mode a compact single-line format is used instead.
+// fields: requestId, method, path, statusCode, durationMs, and trace_id
+// and span_id when the request is traced, so that a log line leads to its
+// trace. In development mode a compact single-line format is used instead.
 //
 // Sensitive values (Authorization headers, database URLs with embedded
 // passwords, API keys) are masked before they reach the log.
@@ -21,6 +23,12 @@ function safeHeaders(c: Context): Record<string, string> {
     raw[key] = value;
   });
   return maskHeaders(raw);
+}
+
+/** The ids of the active span; nothing when telemetry is not running. */
+function traceFields(): { trace_id?: string; span_id?: string } {
+  const span = trace.getActiveSpan()?.spanContext();
+  return span ? { trace_id: span.traceId, span_id: span.spanId } : {};
 }
 
 export async function loggerMiddleware(c: Context, next: Next): Promise<void> {
@@ -39,6 +47,7 @@ export async function loggerMiddleware(c: Context, next: Next): Promise<void> {
       timestamp: new Date().toISOString(),
       level: statusCode >= 500 ? "error" : statusCode >= 400 ? "warn" : "info",
       requestId,
+      ...traceFields(),
       method,
       path,
       statusCode,

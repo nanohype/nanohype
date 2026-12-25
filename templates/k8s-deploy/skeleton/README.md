@@ -8,7 +8,7 @@ Kubernetes deployment with the following resources:
 
 - **Namespace:** `__NAMESPACE__`
 - **Replicas:** __REPLICAS__
-- **Health checks:** Liveness at `/healthz`, readiness at `/readyz`
+- **Health checks:** Liveness at `/health`, readiness at `/readyz`
 - **Security:** Non-root user, read-only filesystem, all capabilities dropped
 
 ## Prerequisites
