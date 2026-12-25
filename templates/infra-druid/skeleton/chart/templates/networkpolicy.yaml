@@ -62,4 +62,35 @@ spec:
     {{- with .Values.networkPolicy.extraEgress }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
+{{- if .Capabilities.APIVersions.Has "cilium.io/v2/CiliumNetworkPolicy" }}
+---
+# Cilium knows the Kubernetes API and the node a pod runs on by name, not by
+# address, so no ipBlock above matches either of them. This opens the two: the
+# API, and on the node the port where EKS Pod Identity hands out credentials.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: {{ include "__PROJECT_NAME__.fullname" . }}
+  labels:
+    {{- include "__PROJECT_NAME__.labels" . | nindent 4 }}
+spec:
+  endpointSelector:
+    matchLabels:
+      {{- include "__PROJECT_NAME__.selectorLabels" . | nindent 6 }}
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "6443"
+              protocol: TCP
+    - toEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+{{- end }}
 {{- end }}

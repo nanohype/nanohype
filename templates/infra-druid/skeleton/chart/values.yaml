@@ -60,6 +60,11 @@ tolerations: []
 # reaches them. Add the clients of the router and your metrics collector to
 # extraIngress. Going out they reach DNS, the database, the Kubernetes API and
 # S3; add Kafka and other sources to extraEgress.
+#
+# On a cluster that runs Cilium the chart adds a CiliumNetworkPolicy, without
+# which Cilium would block the Kubernetes API. Helm and Argo CD ask the cluster
+# whether it knows the kind. `helm template` does not: it needs
+# --api-versions cilium.io/v2/CiliumNetworkPolicy to render it.
 networkPolicy:
   enabled: false
   metadataPort: 5432

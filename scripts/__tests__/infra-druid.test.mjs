@@ -20,30 +20,28 @@ const dir = mkdtempSync(join(tmpdir(), "infra-druid-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 before(() => scaffold("infra-druid", { ProjectName: RELEASE }, dir));
 
-function render(tls, metrics) {
+function render(values, ...args) {
   const objects = helmTemplate(
     RELEASE,
     join(dir, "chart"),
     "--namespace",
     NAMESPACE,
     "--set",
-    `deepStorage.bucket=data,deepStorage.indexLogsBucket=logs,tls.enabled=${tls},metrics.enabled=${metrics}`,
+    `deepStorage.bucket=data,deepStorage.indexLogsBucket=logs,${values}`,
+    ...args,
   );
   const get = (kind, name) => objects.find((o) => o.kind === kind && o.metadata.name === name);
   const file = (configMap, name) => get("ConfigMap", configMap).data[name];
-  const task = yaml.load(file(`${RELEASE}-task-template`, "pod-template.yaml")).template;
-  return {
-    objects,
-    get,
-    file,
-    /** Every pod Druid runs as: the five services and an ingestion task. */
-    pods: {
-      ...Object.fromEntries(
-        SERVICES.map((name) => [name, get("StatefulSet", `${RELEASE}-${name}`).spec.template.spec]),
-      ),
-      task: task.spec,
-    },
+  /** Every pod Druid runs as: the five services and an ingestion task. */
+  const templates = {
+    ...Object.fromEntries(
+      SERVICES.map((name) => [name, get("StatefulSet", `${RELEASE}-${name}`).spec.template]),
+    ),
+    task: yaml.load(file(`${RELEASE}-task-template`, "pod-template.yaml")).template,
   };
+  const pick = (part) =>
+    Object.fromEntries(Object.entries(templates).map(([pod, template]) => [pod, template[part]]));
+  return { objects, get, file, pods: pick("spec"), podMetadata: pick("metadata") };
 }
 
 /** Whether a ServiceAccount may do something, by the Roles bound to it. */
@@ -93,7 +91,7 @@ for (const tls of [true, false]) {
     }, () => {
       let chart;
       before(() => {
-        chart = render(tls, metrics);
+        chart = render(`tls.enabled=${tls},metrics.enabled=${metrics}`);
       });
 
       it("loads the extension behind every setting", () => {
@@ -190,3 +188,36 @@ for (const tls of [true, false]) {
     });
   }
 }
+
+describe("infra-druid with its network policy on", { skip: noHelm }, () => {
+  const policies = (...args) => {
+    const chart = render("networkPolicy.enabled=true", ...args);
+    return { chart, cilium: chart.get("CiliumNetworkPolicy", RELEASE) };
+  };
+
+  it("holds every pod, an ingestion task's included", () => {
+    const { chart } = policies();
+    const { matchLabels } = chart.get("NetworkPolicy", RELEASE).spec.podSelector;
+    for (const [pod, { labels }] of Object.entries(chart.podMetadata)) {
+      for (const [label, value] of Object.entries(matchLabels)) {
+        assert.equal(labels[label], value, `${pod}: ${label}`);
+      }
+    }
+  });
+
+  // To Cilium both are names and not addresses, so an ipBlock opens neither:
+  // Druid loses the API it finds its processes through, and EKS its Pod
+  // Identity credentials.
+  it("opens the Kubernetes API and the node by name where Cilium runs", () => {
+    const { chart, cilium } = policies("--api-versions", "cilium.io/v2/CiliumNetworkPolicy");
+    assert.deepEqual(
+      cilium.spec.egress.flatMap((rule) => rule.toEntities),
+      ["kube-apiserver", "host"],
+    );
+    assert.deepEqual(
+      cilium.spec.endpointSelector.matchLabels,
+      chart.get("NetworkPolicy", RELEASE).spec.podSelector.matchLabels,
+    );
+    assert.equal(policies().cilium, undefined);
+  });
+});

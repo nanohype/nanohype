@@ -90,7 +90,7 @@ Without TLS the address starts with `http://`, and `--cacert` is not needed.
 
 ## Settings
 
-`chart/values.yaml` holds everything you tune, service by service: replicas, resources, heap (`jvm`) and Druid properties (`runtime`). A change of settings replaces the pods that read them. Keep your own values in a file and pass it with `--values`.
+`chart/values.yaml` holds everything you tune, service by service: replicas, resources, heap (`jvm`) and Druid properties (`runtime`). A change of settings replaces the pods that read them; one under `task` applies to the tasks that start a minute later. Keep your own values in a file and pass it with `--values`.
 
 - **More data**: raise `historical.replicas`. Every historical holds up to `historical.storage.segments`, and Druid keeps two copies of everything unless a retention rule says otherwise.
 - **More extensions**: add them to `extensions`. Kafka ingestion and DataSketches are in the list already.
