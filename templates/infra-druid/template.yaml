@@ -3,13 +3,12 @@ apiVersion: nanohype/v1
 name: infra-druid
 displayName: 'Apache Druid OLAP Cluster'
 description: >
-  Scaffolds an Apache Druid OLAP cluster as a Helm chart for Kubernetes.
-  Includes all six Druid services (router, broker, coordinator, overlord,
-  historical, task) as StatefulSets with per-component runtime properties,
-  JVM tuning, and resource limits. Uses Kubernetes-native service discovery
-  (no ZooKeeper), configurable metadata storage and deep storage backends,
-  optional cert-manager TLS certificates, and optional Prometheus metrics
-  emitter.
+  Scaffolds a Helm chart that runs Apache Druid, a database for fast queries
+  over large amounts of event data, on Kubernetes. Router, broker, coordinator,
+  overlord and historical run as StatefulSets, and every ingestion task gets a
+  pod of its own. PostgreSQL holds the metadata and S3 the data; the processes
+  find each other through the Kubernetes API, so there is no ZooKeeper. Callers
+  sign in; TLS (with cert-manager) and Prometheus metrics are a switch each.
 version: '0.1.0'
 license: Apache-2.0
 persona: [engineering]
@@ -39,55 +38,39 @@ variables:
     placeholder: '__DRUID_VERSION__'
     description: 'Apache Druid version for the container image'
     prompt: 'Druid version'
-    default: '37.0.0'
+    default: '39.0.0'
     validation:
       pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"
-      message: 'Must be a valid semver (e.g. 37.0.0)'
-
-  - name: MetadataDriver
-    type: string
-    placeholder: '__METADATA_DRIVER__'
-    description: 'Metadata storage driver (postgresql, mysql, derby)'
-    prompt: 'Metadata storage driver'
-    default: 'postgresql'
-
-  - name: DeepStorageType
-    type: string
-    placeholder: '__DEEP_STORAGE_TYPE__'
-    description: 'Deep storage backend (s3, hdfs, local)'
-    prompt: 'Deep storage type'
-    default: 's3'
+      message: 'Must be a valid semver (e.g. 39.0.0)'
 
   - name: IncludeMonitoring
     type: bool
     placeholder: '__INCLUDE_MONITORING__'
-    description: 'Include Prometheus metrics emitter configuration and annotations'
+    description: 'Serve Prometheus metrics on every pod (metrics.enabled in the chart, can be changed later)'
     prompt: 'Include monitoring?'
     default: true
 
   - name: IncludeTls
     type: bool
     placeholder: '__INCLUDE_TLS__'
-    description: 'Include cert-manager Certificate for internal mTLS'
+    description: 'Encrypt all traffic with certificates from cert-manager (tls.enabled in the chart, can be changed later)'
     prompt: 'Include TLS?'
     default: true
 
-conditionals:
-  - path: 'chart/templates/certificate.yaml'
-    when: IncludeTls
+conditionals: []
 
 composition:
-  pairsWith: [monitoring-stack, k8s-deploy]
+  pairsWith: [ts-service]
   nestsInside: [monorepo]
 
 prerequisites:
   - name: kubectl
-    purpose: 'Kubernetes CLI for cluster access and manifest debugging'
+    purpose: 'Creates the namespace and the Secrets, and reaches the web console'
     optional: false
   - name: helm
     version: '>=3.0'
-    purpose: 'Helm CLI for installing and upgrading the Druid chart'
+    purpose: 'Installs and upgrades the chart'
     optional: false
   - name: cert-manager
-    purpose: 'Kubernetes certificate management (only needed if TLS is enabled)'
+    purpose: 'Issues the certificates, in the cluster; only needed with TLS'
     optional: true

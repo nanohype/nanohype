@@ -1,0 +1,29 @@
+# One headless Service per StatefulSet: it gives every pod the DNS name under
+# which the other processes call it.
+{{- range $component := list "router" "broker" "coordinator" "overlord" "historical" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "__PROJECT_NAME__.componentName" (list $component $) }}
+  labels:
+    {{- include "__PROJECT_NAME__.componentLabels" (list $component $) | nindent 4 }}
+spec:
+  clusterIP: None
+  {{- if ne $component "router" }}
+  # Druid processes talk to each other before they are ready for queries. The
+  # router is the one that clients call, and they get ready pods only.
+  publishNotReadyAddresses: true
+  {{- end }}
+  ports:
+    - name: {{ ternary "https" "http" $.Values.tls.enabled }}
+      port: {{ (index $.Values $component).port }}
+      targetPort: http
+    {{- if $.Values.metrics.enabled }}
+    - name: prometheus
+      port: 9000
+      targetPort: prometheus
+    {{- end }}
+  selector:
+    {{- include "__PROJECT_NAME__.componentSelectorLabels" (list $component $) | nindent 4 }}
+{{- end }}

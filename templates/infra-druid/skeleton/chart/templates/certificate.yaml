@@ -1,4 +1,6 @@
-# Self-signed CA for Druid internal mTLS
+{{- if .Values.tls.enabled -}}
+# An authority of this release's own, and the certificate all its processes
+# serve. cert-manager creates and renews both.
 apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
@@ -58,11 +60,9 @@ spec:
     - "*.{{ .Release.Namespace }}"
     - "*.{{ .Release.Namespace }}.svc"
     - "*.{{ .Release.Namespace }}.svc.cluster.local"
-    - "*.{{ include "__PROJECT_NAME__.componentName" (list "router" .) }}.{{ .Release.Namespace }}.svc.cluster.local"
-    - "*.{{ include "__PROJECT_NAME__.componentName" (list "broker" .) }}.{{ .Release.Namespace }}.svc.cluster.local"
-    - "*.{{ include "__PROJECT_NAME__.componentName" (list "coordinator" .) }}.{{ .Release.Namespace }}.svc.cluster.local"
-    - "*.{{ include "__PROJECT_NAME__.componentName" (list "overlord" .) }}.{{ .Release.Namespace }}.svc.cluster.local"
-    - "*.{{ include "__PROJECT_NAME__.componentName" (list "historical" .) }}.{{ .Release.Namespace }}.svc.cluster.local"
+    {{- range $component := list "router" "broker" "coordinator" "overlord" "historical" }}
+    - "*.{{ include "__PROJECT_NAME__.componentName" (list $component $) }}.{{ $.Release.Namespace }}.svc.cluster.local"
+    {{- end }}
     - "localhost"
   ipAddresses:
     - "127.0.0.1"
@@ -72,16 +72,8 @@ spec:
   keystores:
     pkcs12:
       create: true
+      profile: Modern2023
       passwordSecretRef:
-        name: {{ include "__PROJECT_NAME__.fullname" . }}-keystore-password
+        name: {{ .Values.secrets.keystore }}
         key: password
----
-# Keystore password secret
-apiVersion: v1
-kind: Secret
-metadata:
-  name: {{ include "__PROJECT_NAME__.fullname" . }}-keystore-password
-  namespace: {{ .Release.Namespace }}
-type: Opaque
-stringData:
-  password: changeit
+{{- end }}

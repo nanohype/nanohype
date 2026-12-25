@@ -169,7 +169,7 @@ A decision guide for selecting and composing templates. Read this to understand 
 
 **monorepo** — Reach for this when the project involves 3+ templates. Turborepo workspace with shared TypeScript config and Biome for lint + format. Everything else nests inside.
 
-**infra-druid** — Reach for this when the project needs real-time analytics. Apache Druid OLAP cluster on Kubernetes with all six services (router, broker, coordinator, overlord, historical, task). Kubernetes-native discovery (no ZooKeeper), S3 deep storage, PostgreSQL metadata, optional mTLS and Prometheus monitoring.
+**infra-druid** — Reach for this when the project needs fast queries over large amounts of event data. A Helm chart that runs Apache Druid on any Kubernetes cluster: five services, a pod of its own for every ingestion task, no ZooKeeper. PostgreSQL holds the metadata and S3 the data. Sign-in is on; TLS and Prometheus metrics are a switch each.
 
 ### Composable Modules
 
