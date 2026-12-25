@@ -27,16 +27,6 @@ variables:
       pattern: '^[a-z][a-z0-9-]*$'
       message: 'Must be lowercase kebab-case starting with a letter'
 
-  - name: Tenant
-    type: string
-    placeholder: '__TENANT__'
-    description: "Owning team — must match the Platform CR's spec.tenant."
-    prompt: 'Owning team'
-    required: true
-    validation:
-      pattern: '^[a-z][a-z0-9-]*$'
-      message: 'Must be lowercase kebab-case'
-
   - name: AppName
     type: string
     placeholder: '__APP_NAME__'

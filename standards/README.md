@@ -49,20 +49,20 @@ Every k8s-native deliverable ships as a **Platform tenant** — a self-contained
 A tenant ships three artifacts:
 
 1. A Helm chart in `<app>/chart/` with per-env values files
-2. An ApplicationSet entry referenced by `nanohype/eks-gitops`
+2. An ApplicationSet in `nanohype/eks-gitops` that syncs the chart from the app's own repository
 3. A Platform CR (and any required BudgetPolicy CR, plus the ModelGateway CR whose routes an app that calls a model names) declaring the tenant boundary **and** its stateful substrate
 
 The Platform CR is the declaration surface. In particular:
 
 - **`spec.datastores`** — relational / keyValue / objectStore / queue / cache / stream. The generic `tenant-substrate` module provisions them; the operator generates the scoped IAM from the same list. There is no per-app landing-zone component for datastores.
 - **`spec.identity.capabilities`** — managed AWS capabilities outside the datastore vocabulary (SES send, EventBridge Scheduler). The operator generates those grants.
-- **`spec.identity.directSecretReads`** — the few secret names a pod resolves itself via the AWS SDK (not ExternalSecret projection). Empty means the tenant role holds no Secrets Manager grant.
+- **`spec.identity.directSecretReads`** — the names of the secrets a pod reads, itself, via the AWS SDK. Empty means the tenant role holds no Secrets Manager grant.
 
-The operator reconciles Namespace, ResourceQuota, LimitRange, default-deny NetworkPolicy, ArgoCD AppProject, the `tenant-runtime` ServiceAccount, and the per-Platform IAM role. Identity is **EKS Pod Identity**: the operator creates a Pod Identity association binding `tenant-runtime` to that role, and the chart references that ServiceAccount (`serviceAccount.create: false`) rather than creating its own.
+The CRs live in `eks-agent-platform`, the operator's own namespace; the chart runs in `tenants-<platform>`, which the operator creates. It reconciles that Namespace, ResourceQuota, LimitRange, the default-deny network policies with every outgoing rule, ArgoCD AppProject, the `tenant-runtime` ServiceAccount, and the per-Platform IAM role. Identity is **EKS Pod Identity**: the operator creates a Pod Identity association binding `tenant-runtime` to that role, and the chart references that ServiceAccount (`serviceAccount.create: false`) rather than creating its own.
 
 The chart rules, by severity:
 
-- **reject** — the chart scaffolds no IAM role (`no-chart-iam-role`), creates no ServiceAccount of its own (`no-chart-serviceaccount`: one the chart creates gets no Pod Identity association and no AWS credentials), and no ServiceAccount carries an `eks.amazonaws.com/role-arn` annotation (`no-role-arn-annotation`).
+- **reject** — the chart scaffolds no IAM role (`no-chart-iam-role`), creates no ServiceAccount of its own (`no-chart-serviceaccount`: one the chart creates gets no Pod Identity association and no AWS credentials), and no ServiceAccount carries an `eks.amazonaws.com/role-arn` annotation (`no-role-arn-annotation`). Its NetworkPolicy declares ingress alone (`no-chart-egress`), and it ships no External Secrets kind (`no-chart-external-secret`): the cluster refuses both.
 - **warn** — datastores are declared in `spec.datastores`, never in a hand-written per-app landing-zone component, and substrate gaps land in `nanohype/landing-zone` / `nanohype/eks-gitops`, never in-app tofu; SES and Scheduler are declared in `spec.identity.capabilities`; secret reads are scoped through `spec.identity.directSecretReads`; no cluster-level addons in the chart; all three per-env values files exist; no hardcoded AWS account IDs, region names or KMS ARNs.
 
 OTel resource attributes every pod must emit: `agents.tenant`, `agents.platform`, plus `agents.model_family` + `agents.model_id` for AI workloads.

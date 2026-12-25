@@ -6,6 +6,3 @@ replicaCount: 2
 
 commonLabels:
   platform.nanohype.dev/environment: staging
-
-# externalSecret:
-#   remoteRefSecret: __APP_NAME__/staging/app-secrets

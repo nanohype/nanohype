@@ -1,53 +1,78 @@
-# Copy this entry into the appropriate ApplicationSet in __GITOPS_REPO__.
-# Match the existing ApplicationSet matrix-generator shape — typically
-# `applicationsets/apps-tenants.yaml` (or create one if it doesn't exist yet).
+# Delivers the chart to the cluster ArgoCD runs in, from this app's own
+# repository. Copy the file into applicationsets/ of __GITOPS_REPO__, or apply it
+# directly: kubectl apply -f gitops/applicationset-entry.yaml
 #
-# Reference: the ApplicationSet template uses the cluster secret labels
-# (environment, provider) and per-app overrides (chart path, sync wave).
-
+# platform.yaml comes first. The operator creates the AppProject and the
+# namespace this file names once the Platform is there, and an Application whose
+# project does not exist syncs nothing.
+#
+# The AppProject admits the repositories of one GitHub organization
+# (github.com/nanohype in the operator as published), and ArgoCD refuses an
+# Application from any other: "application repo ... is not permitted in project".
+# A private repository also needs its credential registered in ArgoCD.
+#
+# The clusters generator reads two labels landing-zone's cluster-bootstrap writes
+# on the cluster's ArgoCD secret: the environment, which picks the values file,
+# and the observability tier, which says whether the grafana-operator is there to
+# take the dashboard.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
   name: tenant-__APP_NAME__
   namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "__SYNC_WAVE__"
 spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
   generators:
-    - matrix:
-        generators:
-          - clusters:
-              selector:
-                matchLabels:
-                  argocd.argoproj.io/secret-type: cluster
-          - list:
-              elements:
-                - name: __APP_NAME__
-                  path: apps/__APP_NAME__/chart
-                  syncWave: "__SYNC_WAVE__"
+    - clusters:
+        selector:
+          matchLabels:
+            argocd.argoproj.io/secret-type: cluster
+          matchExpressions:
+            # The fleet hub runs no tenants.
+            - key: environment
+              operator: NotIn
+              values: [hub]
   template:
     metadata:
-      name: '{{ "{{name}}" }}-{{ "{{ index .metadata.labels \"environment\" }}" }}'
+      name: __APP_NAME__
+      labels:
+        app.kubernetes.io/managed-by: argocd
+        app.kubernetes.io/component: __APP_NAME__
+        platform.nanohype.dev/environment: '{{ index .metadata.labels "environment" }}'
+        platform.nanohype.dev/team: __TENANT__
       annotations:
-        argocd.argoproj.io/sync-wave: '{{ "{{syncWave}}" }}'
+        argocd.argoproj.io/sync-wave: "__SYNC_WAVE__"
     spec:
       project: __APP_NAME__
-      sources:
-        - repoURL: https://github.com/__GITOPS_REPO__.git
-          targetRevision: main
-          path: '{{ "{{path}}" }}'
-          helm:
-            valueFiles:
-              - $values/{{ "{{path}}" }}/values.yaml
-              - $values/{{ "{{path}}" }}/values-{{ "{{ index .metadata.labels \"environment\" }}" }}.yaml
-        - repoURL: https://github.com/__GITOPS_REPO__.git
-          targetRevision: main
-          ref: values
+      source:
+        repoURL: https://github.com/__APP_REPO__.git
+        targetRevision: main
+        path: __CHART_PATH__
+        helm:
+          # A GrafanaDashboard is a kind only the grafana-operator's cluster
+          # knows. On the floor tier it is absent, and the sync would fail on it.
+          parameters:
+            - name: grafanaDashboard.enabled
+              value: '{{ eq (index .metadata.labels "observability/tier") "full" }}'
+          valueFiles:
+            - values.yaml
+            - values-{{ index .metadata.labels "environment" }}.yaml
       destination:
-        server: '{{ "{{server}}" }}'
+        server: https://kubernetes.default.svc
         namespace: tenants-__APP_NAME__
       syncPolicy:
         automated:
           prune: true
           selfHeal: true
         syncOptions:
-          - CreateNamespace=false   # Platform reconciler owns the Namespace
+          - CreateNamespace=false   # the operator owns the namespace
           - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 5s
+            factor: 2
+            maxDuration: 3m

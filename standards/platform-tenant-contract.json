@@ -1,7 +1,7 @@
 {
   "$schema": "../schemas/standards.schema.json",
   "kind": "nanohype/standards/platform-tenant-contract",
-  "version": "2",
+  "version": "3",
   "title": "Platform tenant contract",
   "summary": "Every k8s-native deliverable on the nanohype stack ships as a Platform tenant — a self-contained unit the eks-agent-platform operator can scaffold, suspend (via kill-switch), and tear down via CR reconciliation. This contract names the artifacts a chart must produce, the minimum Platform CR shape, the OTel resource attributes the operator expects, and the rules a chart follows, each with its severity.",
   "applies_to": "A k8s deliverable shipped as a Platform tenant on the nanohype substrate, where the eks-agent-platform operator reconciles its Platform CR. N/A for a k8s deliverable deployed without that operator.",
@@ -17,8 +17,8 @@
         "description": "Base values shared across all environments."
       },
       {
-        "path": "<app>/chart/values-{dev,staging,production}.yaml",
-        "description": "Per-env delta files. Required even if empty — tooling consistency depends on the presence of all three."
+        "path": "<app>/chart/values-{development,staging,production}.yaml",
+        "description": "Per-env delta files, named for the environment label on the cluster's ArgoCD secret: the ApplicationSet names `values-<environment>.yaml` unconditionally. Required even if empty — tooling consistency depends on the presence of all three."
       },
       {
         "path": "<app>/chart/templates/deployment.yaml (or statefulset.yaml)",
@@ -34,15 +34,15 @@
       },
       {
         "path": "<app>/chart/templates/networkpolicy.yaml",
-        "description": "Default-deny NetworkPolicy plus explicit egress allow-list."
+        "description": "The incoming traffic the app serves. Ingress alone: the operator default-denies the namespace and writes every outgoing rule from the Platform CR, NetworkPolicies are additive, and the cluster refuses a tenant NetworkPolicy that declares egress and every cilium.io kind a tenant ships."
       },
       {
         "path": "<app>/gitops/applicationset-entry.yaml",
-        "description": "ApplicationSet entry to be registered with `nanohype/eks-gitops`."
+        "description": "ApplicationSet that syncs the chart from the app's own repository into tenants-<platform-name>, copied into `applicationsets/` of `nanohype/eks-gitops`. The repository has to be one the Platform's AppProject admits."
       },
       {
         "path": "<app>/platform.yaml",
-        "description": "Platform CR (and any required BudgetPolicy CR, plus the ModelGateway CR whose routes an app that calls a model names) declaring the tenant boundary AND its stateful substrate (spec.datastores). The CR objects live in the team namespace (metadata.namespace: tenants-<team>); the eks-agent-platform operator provisions a per-Platform WORKLOAD namespace named tenants-<platform-name> — where the app's chart deploys — plus its ResourceQuota, LimitRange, default-deny NetworkPolicy, the ArgoCD AppProject named <platform-name>, and the per-Platform IAM role with a datastore-access policy generated from spec.datastores. The declared datastores themselves are provisioned by the generic tenant-substrate module from that same declaration — there is no per-app substrate component. See datastore_vocabulary: landing-zone renders tenant-substrate's var.tenants from the Platform CRs each environment's tenants.selection.yaml names, so a declared store is provisioned in an environment only once its tenant is selected there. The app's ApplicationSet entry must target that per-Platform namespace + project."
+        "description": "Platform CR (and any required BudgetPolicy CR, plus the ModelGateway CR whose routes an app that calls a model names) declaring the tenant boundary AND its stateful substrate (spec.datastores). The CR objects live in the operator's management namespace (metadata.namespace: eks-agent-platform), which exists before any tenant does; the operator provisions a per-Platform WORKLOAD namespace named tenants-<platform-name> — where the app's chart deploys — plus its ResourceQuota, LimitRange, default-deny network policies with every outgoing rule, the ArgoCD AppProject named <platform-name>, and the per-Platform IAM role with a datastore-access policy generated from spec.datastores. The declared datastores themselves are provisioned by the generic tenant-substrate module from that same declaration — there is no per-app substrate component. See datastore_vocabulary: landing-zone renders tenant-substrate's var.tenants from the Platform CRs each environment's tenants.selection.yaml names, so a declared store is provisioned in an environment only once its tenant is selected there. The app's ApplicationSet entry must target that per-Platform namespace + project."
       },
       {
         "path": "<app>/agentfleet.yaml (AI workloads only)",
@@ -54,7 +54,7 @@
       "kind": "Platform",
       "metadata": {
         "name": "<app-name>",
-        "namespace": "tenants-<team>"
+        "namespace": "eks-agent-platform"
       },
       "spec": {
         "displayName": "<human-readable>",
@@ -103,8 +103,8 @@
       }
     },
     "secret_access": {
-      "summary": "Most secret material reaches a tenant through the chart's ExternalSecret, projected by the cluster's External Secrets controller under its own identity — the tenant role needs no Secrets Manager grant for those. Only the secrets a pod resolves itself through the pod role via the AWS SDK are declared in spec.identity.directSecretReads, and the operator grants secretsmanager:GetSecretValue / DescribeSecret on exactly those.",
-      "directSecretReads": "A list of secret names under the tenant's own <platform>/<env>/ prefix (e.g. \"grafana/oncall-webhook-hmac\"). Use it for the values a pod reads directly rather than by ExternalSecret projection — rotation-sensitive secrets a handler re-fetches and caches by version, or config bulk-loaded at startup. Each entry scopes to arn:...:secret:<platform>/<env>/<name>-*; leaving it empty means the tenant role holds no Secrets Manager grant at all."
+      "summary": "A pod reads its own secrets, through the pod role via the AWS SDK. Each is declared in spec.identity.directSecretReads, and the operator grants secretsmanager:GetSecretValue / DescribeSecret on exactly those. A tenant ships no ExternalSecret, SecretStore or PushSecret: each acts with the External Secrets controller's own identity, which reaches every tenant's secrets, so the AppProject and the cluster's admission rules refuse all of them.",
+      "directSecretReads": "A list of secret names under the tenant's own <platform>/<env>/ prefix (e.g. \"grafana/oncall-webhook-hmac\"). A handler re-fetches a rotation-sensitive one and caches it by version; startup config is loaded once. Each entry scopes to arn:...:secret:<platform>/<env>/<name>-*; leaving it empty means the tenant role holds no Secrets Manager grant at all."
     },
     "otel_resource_attrs": [
       {
@@ -145,6 +145,16 @@
         "severity": "reject"
       },
       {
+        "id": "no-chart-egress",
+        "summary": "The chart's NetworkPolicy declares ingress alone, and the chart ships no cilium.io kind. The eks-agent-platform operator writes every outgoing rule of a tenant namespace from the Platform CR; the policies are additive, so one from the chart could only widen them, past the ModelGateway's guardrail and budget. The cluster's admission rules refuse both.",
+        "severity": "reject"
+      },
+      {
+        "id": "no-chart-external-secret",
+        "summary": "The chart ships no External Secrets kind (ExternalSecret, SecretStore, PushSecret or a generator). Each acts with the External Secrets controller's identity rather than the tenant's; the pod reads its own secrets under spec.identity.directSecretReads. The AppProject and the cluster's admission rules refuse the kinds.",
+        "severity": "reject"
+      },
+      {
         "id": "declare-datastores",
         "summary": "The tenant's databases, buckets, queues, caches and streams are declared in Platform.spec.datastores, never in a hand-written per-app landing-zone component. The generic tenant-substrate module provisions them and the operator generates the scoped IAM. Cloud-substrate gaps the datastore vocabulary does not cover (a shared VPC, base IAM, a KMS key, a new addon) land in `nanohype/landing-zone` or `nanohype/eks-gitops`, never in-app tofu.",
         "severity": "warn"
@@ -156,7 +166,7 @@
       },
       {
         "id": "scoped-secret-reads",
-        "summary": "The tenant role holds no broad Secrets Manager grant. Secrets the chart's ExternalSecret projects need no grant (the External Secrets controller reads them under its own identity); the few a pod reads itself through the SDK are listed in Platform.spec.identity.directSecretReads, and the operator grants read on exactly those.",
+        "summary": "The tenant role holds no broad Secrets Manager grant. The secrets a pod reads through the SDK are listed in Platform.spec.identity.directSecretReads, and the operator grants read on exactly those.",
         "severity": "warn"
       },
       {
@@ -166,7 +176,7 @@
       },
       {
         "id": "per-env-values",
-        "summary": "Every chart carries all three per-env deltas, `values-{dev,staging,production}.yaml`, even when some are empty.",
+        "summary": "Every chart carries all three per-env deltas, `values-{development,staging,production}.yaml`, even when some are empty.",
         "severity": "warn"
       },
       {
