@@ -34,7 +34,7 @@ Templates span four engineering categories plus composable modules. Beyond engin
 | Template                                              | Description                                                                                              | Tags                              |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------- |
 | [go-cli](templates/go-cli/)                           | Cobra CLI with Viper config, slog logging, GoReleaser release workflow                                   | `go` `cli` `cobra`                |
-| [ts-service](templates/ts-service/)                   | Hono HTTP service with database drivers, JWT auth, and OpenTelemetry                                     | `typescript` `hono` `api`         |
+| [ts-service](templates/ts-service/)                   | Hono HTTP service with Zod validation, OpenTelemetry, health probes, load test, and container image      | `typescript` `hono` `api`         |
 | [go-service](templates/go-service/)                   | Go HTTP service with chi router, repository pattern, and OpenTelemetry                                   | `go` `chi` `api`                  |
 | [chrome-ext](templates/chrome-ext/)                   | Chrome extension (Manifest V3) with React sidepanel for AI interactions                                  | `chrome-extension` `react` `vite` |
 | [vscode-ext](templates/vscode-ext/)                   | VS Code extension with optional React webview and AI provider integration                                | `vscode` `extension` `typescript` |
