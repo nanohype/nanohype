@@ -9,6 +9,20 @@ npx nanohype scaffold agentic-loop --var ProjectName=my-agent
 npx nanohype scaffold --composite ai-chatbot --var ProjectName=my-bot
 ```
 
+`npx nanohype --help` lists every option.
+
+## A fixed version of the catalog
+
+Each run reads the current catalog and prints the commit it read. Pass that
+commit to `--ref` and you get the same templates again, even after one of them
+has changed or left the catalog:
+
+```sh
+npx nanohype scaffold agentic-loop --ref 985a2ae --var ProjectName=my-agent
+```
+
+`--ref` also takes a tag or a branch.
+
 ## What this package is
 
 A thin entry point. The CLI, the rendering contract and the catalog loaders all

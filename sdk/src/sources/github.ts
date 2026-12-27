@@ -127,10 +127,8 @@ export class GitHubSource implements CatalogSource {
     this.maxAttempts = Math.max(1, options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS);
   }
 
-  private headers(): Record<string, string> {
-    const h: Record<string, string> = {
-      Accept: "application/vnd.github.v3+json",
-    };
+  private headers(accept: string): Record<string, string> {
+    const h: Record<string, string> = { Accept: accept };
     if (this.token) h.Authorization = `Bearer ${this.token}`;
     return h;
   }
@@ -140,10 +138,10 @@ export class GitHubSource implements CatalogSource {
    * once, so reusing it across retries would abort every attempt after the
    * first instantly.
    */
-  private async attempt(url: string): Promise<Response> {
+  private async attempt(url: string, accept: string): Promise<Response> {
     try {
       return await fetch(url, {
-        headers: this.headers(),
+        headers: this.headers(accept),
         signal: AbortSignal.timeout(this.requestTimeout),
       });
     } catch (err) {
@@ -154,13 +152,13 @@ export class GitHubSource implements CatalogSource {
     }
   }
 
-  private async get(url: string): Promise<Response> {
+  private async get(url: string, accept = "application/vnd.github.v3+json"): Promise<Response> {
     let lastError: unknown;
 
     for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
       let res: Response | undefined;
       try {
-        res = await this.attempt(url);
+        res = await this.attempt(url, accept);
       } catch (err) {
         lastError = err;
       }
@@ -180,6 +178,29 @@ export class GitHubSource implements CatalogSource {
 
     /* c8 ignore next -- the loop either returns or throws on its last attempt */
     throw lastError;
+  }
+
+  /**
+   * The commit `ref` names right now.
+   *
+   * To read more than one file from the same state of the repository, open a
+   * second source with this commit as its `ref`. A branch can move between two
+   * reads, and raw.githubusercontent.com caches its files for some minutes.
+   */
+  async resolveCommit(): Promise<string> {
+    const res = await this.get(
+      `https://api.github.com/repos/${this.repo}/commits/${encodeURIComponent(this.ref)}`,
+      "application/vnd.github.sha",
+    );
+    if (res.ok) return (await res.text()).trim();
+    if (res.status === 422) {
+      throw new NanohypeError(`${this.repo} has no branch, tag or commit '${this.ref}'`);
+    }
+    // GitHub's own words tell a used-up rate limit from a bad token.
+    const { message = "" } = await res.json().catch(() => ({}));
+    throw new NanohypeError(
+      `Failed to look up '${this.ref}' in ${this.repo}: ${res.status} ${message}`.trim(),
+    );
   }
 
   private raw(path: string): string {

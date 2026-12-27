@@ -11,8 +11,8 @@ export default defineConfig({
       // suite happened to load.
       include: ["src/**/*.ts"],
       exclude: [
-        // CLI entry point — raw-arg dispatch + process.exit wiring, exercised
-        // end-to-end by running the binary, not unit-testable in isolation.
+        // CLI entry point — hands the arguments to run() in src/cli.ts, which
+        // is covered, and ends the process with the code it returns.
         "src/bin/nanohype.ts",
       ],
       // Honest floors set just below the measured actuals (see the numbers in
