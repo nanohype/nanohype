@@ -45,13 +45,34 @@ npm install   # or pnpm install — check package.json for the project's package
 npm run dev
 ```
 
-Every template declares its variables in `template.yaml`. Pass them with `--var Key=value`. Variables with defaults can be omitted — the scaffolder fills them in.
+Every template declares its variables in `template.yaml`. Pass them with `--var Key=value`. Variables with defaults can be omitted — the scaffolder fills them in. It warns about a variable the template does not have.
 
 To browse all available templates:
 
 ```bash
 npx nanohype list
 ```
+
+### Use a fixed version
+
+The catalog changes over time, so each run prints the commit it read:
+
+```text
+52 files written to /home/you/my-agent
+  Catalog version: 985a2ae7ef4de2bc9341e9fd9bdd97b7d8ce7a38 (pass it to --ref to get it again)
+```
+
+Pass that commit to `--ref` and you get the same templates again, even after one of them has changed or left the catalog:
+
+```bash
+npx nanohype scaffold agentic-loop --ref 985a2ae --var ProjectName=my-agent
+```
+
+`--ref` also takes a tag or a branch, and works with composites and `list`. Without it, you get the current `main`.
+
+### Scaffold into a folder you already have
+
+`-o <dir>` names the folder to write to. If a file there would be replaced with different content, the scaffolder lists it and writes nothing. Choose another folder, or add `--force` to replace the listed files. Your other files stay as they are either way.
 
 ---
 

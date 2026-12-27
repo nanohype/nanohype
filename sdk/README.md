@@ -28,6 +28,11 @@ const source = new GitHubSource({
   maxAttempts: 3, // default; timeouts, network errors, 429 and 5xx are retried
 });
 
+// The commit `ref` names right now. A source opened at that commit reads every
+// file from one state of the repository, even if the branch moves meanwhile.
+const commit = await source.resolveCommit();
+const pinned = new GitHubSource({ ref: commit });
+
 // List all templates in the catalog
 const templates = await source.listTemplates();
 // => CatalogEntry[] — { name, displayName, description, version, tags }
