@@ -195,6 +195,7 @@ Key modules:
 - `src/resolver.ts` — `resolveVariables()` (defaults, cross-refs, validation)
 - `src/renderer.ts` — `renderTemplate()` (the 10-step scaffolding algorithm)
 - `src/composite.ts` — `renderComposite()` (multi-template orchestration)
+- `src/cli.ts` — `run()`, the `nanohype` command (`src/bin/nanohype.ts` only starts it)
 
 The SDK bundles its own copy of `schemas/template.schema.json`. CI verifies the two copies stay in sync.
 

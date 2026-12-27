@@ -73,6 +73,39 @@ describe("GitHubSource", () => {
     });
   });
 
+  describe("resolveCommit", () => {
+    const commit = "985a2ae7ef4de2bc9341e9fd9bdd97b7d8ce7a38";
+
+    it("asks for the commit a ref names, whatever characters the ref has", async () => {
+      mockFetch.mockResolvedValueOnce(textResponse(commit));
+      const source = new GitHubSource({ repo: "org/repo", ref: "fix/a#1", token: "ghp_test123" });
+      await expect(source.resolveCommit()).resolves.toBe(commit);
+      const [url, { headers }] = mockFetch.mock.calls[0];
+      expect(url).toBe("https://api.github.com/repos/org/repo/commits/fix%2Fa%231");
+      // The commit as JSON would carry the patch of every file it touches.
+      expect(headers.Accept).toBe("application/vnd.github.sha");
+      expect(headers.Authorization).toBe("Bearer ghp_test123");
+    });
+
+    it("says that the repository has no such ref", async () => {
+      mockFetch.mockResolvedValueOnce(jsonResponse({ message: "No commit found" }, 422));
+      const source = new GitHubSource({ ref: "9.9" });
+      await expect(source.resolveCommit()).rejects.toThrow(
+        "nanohype/nanohype has no branch, tag or commit '9.9'",
+      );
+    });
+
+    it("passes on what GitHub says about any other failure", async () => {
+      mockFetch.mockResolvedValueOnce(jsonResponse({ message: "API rate limit exceeded" }, 403));
+      await expect(new GitHubSource().resolveCommit()).rejects.toThrow(
+        "Failed to look up 'main' in nanohype/nanohype: 403 API rate limit exceeded",
+      );
+      mockFetch.mockResolvedValueOnce(textResponse("<html>", 502));
+      const source = new GitHubSource({ maxAttempts: 1 });
+      await expect(source.resolveCommit()).rejects.toThrow(/nanohype\/nanohype: 502$/);
+    });
+  });
+
   describe("listTemplates", () => {
     it("parses directory listing and fetches manifests", async () => {
       mockFetch
