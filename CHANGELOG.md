@@ -30,6 +30,15 @@
 - `identity-aware-service` — Defense-in-depth identity (Istio + Spring Security).
 - `client-engagement`, `product-launch`, `research-to-prototype` — cross-functional composites that span engineering and non-engineering personas.
 
+### SDK
+
+`@nanohype/sdk` 0.4.0:
+
+- `nanohype --ref <commit, tag or branch>` reads the catalog at that version, and each scaffold run prints the commit it read. `GitHubSource.resolveCommit()` does the same lookup for code.
+- The `nanohype` command stops before it replaces a file that has other content, unless `--force` is set. It refuses options it does not know, and warns about variables the template does not have.
+- A template variable can be `derived`: its value is its default and nothing else, and `resolveVariables()` rejects a value supplied for it.
+- Needs Node 26 or later. 0.3.0 needed Node 24.
+
 ### Security
 
 - Bumped `markdownlint-cli2` to `^0.22.1`, clearing transitive `js-yaml` (GHSA-mh29-5h37-fv8m) and `markdown-it` (GHSA-38c4-r59v-3vqw) advisories.
